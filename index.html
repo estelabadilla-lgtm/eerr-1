@@ -914,6 +914,7 @@
     <button data-tab="meli" onclick="showTab('meli')">MELI Liquidación</button>
     <button data-tab="seguros" onclick="showTab('seguros')">Vehículos</button>
     <button data-tab="flujo_caja" onclick="showTab('flujo_caja')">Flujo de Caja</button>
+    <button data-tab="conciliacion" onclick="showTab('conciliacion')">Conciliación</button>
     <button data-tab="cartera" onclick="showTab('cartera')">Cartera Vencidos</button>
     <button data-tab="libro_ventas" onclick="showTab('libro_ventas')">Libro de Ventas</button>
     <button data-tab="comisiones" onclick="showTab('comisiones')">Comisiones</button>
@@ -1256,6 +1257,11 @@
 <!-- ══════════════════ TAB: FLUJO DE CAJA ══════════════════ -->
 <div id="tab-flujo_caja" class="tab">
   <iframe src="./flujo_caja.html" style="width:100%;height:calc(100vh - 130px);border:none;border-radius:8px;display:block"></iframe>
+</div>
+
+<!-- ══════════════════ TAB: CONCILIACIÓN BANCARIA ══════════════════ -->
+<div id="tab-conciliacion" class="tab">
+  <iframe src="./conciliacion.html" style="width:100%;height:calc(100vh - 130px);border:none;border-radius:8px;display:block"></iframe>
 </div>
 
 <!-- ══════════════════ TAB: CARTERA VENCIDOS ══════════════════ -->
@@ -1678,7 +1684,7 @@ function showTab(name) {
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
   event.target.classList.add('active');
-  document.querySelector('.toolbar').style.display = (['flujo_caja','cartera','libro_ventas','comisiones','subdist'].includes(name)) ? 'none' : '';
+  document.querySelector('.toolbar').style.display = (['flujo_caja','conciliacion','cartera','libro_ventas','comisiones','subdist'].includes(name)) ? 'none' : '';
   if (name === 'graficos') renderCharts();
   if (name === 'seguros' && !SEG_LOADED) segInit();
   if (name === 'nv_retail') {
@@ -4368,7 +4374,7 @@ async function segEliminarPoliza(id) {
 // es seguridad real contra alguien que inspeccione el código fuente.
 const ROLES = {
   gerencia:   { label: 'Gerencia',   password: 'Gerencia2026',   tabs: '*',                                                                      canEdit: true,  puedeActualizarMayor: true  },
-  asistentes: { label: 'Asistentes', password: 'Asistentes2026', tabs: ['meli','seguros','cartera','libro_ventas','comisiones','nv_retail'],         canEdit: true,  puedeActualizarMayor: false },
+  asistentes: { label: 'Asistentes', password: 'Asistentes2026', tabs: ['meli','seguros','cartera','libro_ventas','comisiones','nv_retail','conciliacion'], canEdit: true,  puedeActualizarMayor: false },
   usuarios:   { label: 'Usuarios',   password: 'grantt2026',     tabs: ['seguros','cartera'],                                                     canEdit: false, puedeActualizarMayor: false },
 };
 

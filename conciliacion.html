@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conciliación Bancaria</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;font-size:13px;background:var(--bg,#f5f7fa);color:var(--fg,#1a1a2e)}
+:root{--bg:#f5f7fa;--fg:#1a1a2e;--card:#fff;--border:#e0e4ef;--accent:#1a73e8;--accent-dim:rgba(26,115,232,.1);--muted:#6b7280;--green:#0d7c46;--green-dim:rgba(13,124,70,.12);--red:#c0392b;--red-dim:rgba(192,57,43,.1)}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#e5e7eb;--card:#1f2937;--border:#374151;--accent:#60a5fa;--accent-dim:rgba(96,165,250,.12);--muted:#9ca3af;--green:#34d399;--green-dim:rgba(52,211,153,.12);--red:#f87171;--red-dim:rgba(248,113,113,.1)}}
+
+.top{padding:16px 20px 10px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:var(--card);border-bottom:1px solid var(--border)}
+h1{font-size:18px;font-weight:700;width:100%}
+.sub{font-size:11px;color:var(--muted);width:100%;margin-top:2px}
+.flabel{font-size:11px;color:var(--muted);display:block;margin-bottom:3px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+select,input{height:34px;border:1px solid var(--border);border-radius:6px;padding:0 10px;font-size:13px;background:var(--card);color:var(--fg)}
+input[type=date]{padding:0 8px}
+.btn{height:34px;padding:0 18px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-weight:600}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:disabled{opacity:.5;cursor:default}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--fg)}
+.spacer{flex:1}
+
+.summary{display:flex;flex-wrap:wrap;gap:12px;padding:14px 20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 18px;min-width:160px}
+.card-label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.card-val{font-size:20px;font-weight:800}
+.card-val.pos{color:var(--green)}
+.card-val.neg{color:var(--red)}
+.card-val.zero{color:var(--muted)}
+
+.concil-box{padding:0 20px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.concil-box label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.concil-box input[type=number]{width:180px}
+.diff-badge{padding:4px 12px;border-radius:20px;font-weight:700;font-size:13px}
+.diff-ok{background:var(--green-dim);color:var(--green)}
+.diff-bad{background:var(--red-dim);color:var(--red)}
+.diff-neutral{background:var(--accent-dim);color:var(--accent)}
+
+.tbl-wrap{padding:0 20px 20px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;border:1px solid var(--border)}
+th{background:var(--accent-dim);color:var(--accent);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.4px;padding:8px 10px;text-align:left;white-space:nowrap}
+td{padding:7px 10px;border-top:1px solid var(--border);white-space:nowrap;font-size:12px}
+tr:hover td{background:var(--accent-dim)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.tipo-I{color:var(--green)}
+.tipo-E{color:var(--red)}
+.tipo-T{color:var(--accent)}
+.saldo-neg{color:var(--red)}
+
+.empty{text-align:center;padding:40px;color:var(--muted)}
+.spinner{display:inline-block;width:18px;height:18px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>Conciliación Bancaria</h1>
+  <p class="sub" id="subTxt">Libro Mayor desde Softland · selecciona banco y rango de fechas</p>
+
+  <div>
+    <span class="flabel">Banco</span>
+    <select id="selBanco">
+      <option value="">— Seleccionar —</option>
+      <option value="10-01-02-01">Banco Chile CLP</option>
+      <option value="10-01-02-02">Banco Chile USD</option>
+      <option value="10-01-02-04">Banco Itaú CLP</option>
+      <option value="10-01-02-05">Banco Security CLP</option>
+      <option value="10-01-02-06">Banco Security USD</option>
+      <option value="10-01-02-07">Banco Scotiabank CLP</option>
+      <option value="10-01-02-08">Banco del Estado CLP</option>
+      <option value="10-01-02-10">Banco Scotiabank USD</option>
+      <option value="10-01-02-11">Banco Itaú USD</option>
+    </select>
+  </div>
+
+  <div>
+    <span class="flabel">Desde</span>
+    <input type="date" id="inpDesde">
+  </div>
+  <div>
+    <span class="flabel">Hasta</span>
+    <input type="date" id="inpHasta">
+  </div>
+
+  <div style="display:flex;gap:8px;align-items:flex-end">
+    <button class="btn btn-primary" id="btnCargar" onclick="cargar()">Cargar</button>
+    <button class="btn btn-outline" id="btnExcel" onclick="exportar()" style="display:none">↓ Excel</button>
+  </div>
+</div>
+
+<div class="summary" id="summary" style="display:none">
+  <div class="card">
+    <div class="card-label">Saldo Anterior</div>
+    <div class="card-val" id="cSaldoAnt">—</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Total Debe</div>
+    <div class="card-val pos" id="cDebe">—</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Total Haber</div>
+    <div class="card-val neg" id="cHaber">—</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Saldo Final (libro)</div>
+    <div class="card-val" id="cSaldoFinal">—</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Movimientos</div>
+    <div class="card-val" id="cMovs">—</div>
+  </div>
+</div>
+
+<div class="concil-box" id="concilBox" style="display:none">
+  <label>Saldo según extracto bancario</label>
+  <input type="number" id="inpExtracto" placeholder="0" oninput="calcDiff()">
+  <span id="diffBadge" class="diff-badge diff-neutral" style="display:none"></span>
+</div>
+
+<div class="tbl-wrap">
+  <div id="msgEmpty" class="empty">Selecciona banco y fechas para cargar el mayor.</div>
+  <table id="tbl" style="display:none">
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Comprobante</th>
+        <th>Tipo</th>
+        <th>N° Doc</th>
+        <th>Descripción</th>
+        <th class="num">Debe</th>
+        <th class="num">Haber</th>
+        <th class="num">Saldo</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+// Defaults: mes anterior
+(function(){
+  const hoy = new Date();
+  const ini = new Date(hoy.getFullYear(), hoy.getMonth()-1, 1);
+  const fin = new Date(hoy.getFullYear(), hoy.getMonth(), 0);
+  document.getElementById('inpDesde').value = ini.toISOString().slice(0,10);
+  document.getElementById('inpHasta').value = fin.toISOString().slice(0,10);
+})();
+
+const fmt  = n => n==null?'—':'$'+Math.round(n).toLocaleString('es-CL');
+const fmtN = n => n==null?'—':Math.round(n).toLocaleString('es-CL');
+
+let ROWS = [];
+let saldoFinalLibro = null;
+
+async function cargar(){
+  const banco  = document.getElementById('selBanco').value;
+  const desde  = document.getElementById('inpDesde').value;
+  const hasta  = document.getElementById('inpHasta').value;
+  if(!banco || !desde || !hasta){ alert('Selecciona banco y rango de fechas.'); return; }
+
+  const btn = document.getElementById('btnCargar');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Cargando…';
+  document.getElementById('tbl').style.display='none';
+  document.getElementById('summary').style.display='none';
+  document.getElementById('concilBox').style.display='none';
+  document.getElementById('btnExcel').style.display='none';
+  document.getElementById('msgEmpty').innerHTML='<span class="spinner"></span>Consultando Softland…';
+
+  try {
+    const r = await fetch(`/api/mayor_bancos?desde=${desde}&hasta=${hasta}`);
+    if(!r.ok){ throw new Error(await r.text()); }
+    const data = await r.json();
+
+    // Filtrar por banco seleccionado
+    const movs = (data.movimientos||[]).filter(m=>m.cuenta===banco);
+    const antRow = (data.saldos_anteriores||[]).find(s=>s.cuenta===banco);
+    const saldoAnt = antRow ? (antRow.debe_ant - antRow.haber_ant) : 0;
+
+    // Calcular saldo acumulado
+    let saldo = saldoAnt;
+    ROWS = movs.map(m=>{
+      const d = +(m.debe||0), h = +(m.haber||0);
+      saldo += d - h;
+      return {...m, debe:d, haber:h, saldo};
+    });
+
+    const totalDebe  = ROWS.reduce((s,r)=>s+r.debe,0);
+    const totalHaber = ROWS.reduce((s,r)=>s+r.haber,0);
+    saldoFinalLibro  = saldoAnt + totalDebe - totalHaber;
+
+    // Resumen
+    document.getElementById('cSaldoAnt').textContent   = fmt(saldoAnt);
+    document.getElementById('cDebe').textContent       = fmt(totalDebe);
+    document.getElementById('cHaber').textContent      = fmt(totalHaber);
+    document.getElementById('cSaldoFinal').textContent = fmt(saldoFinalLibro);
+    document.getElementById('cMovs').textContent       = fmtN(ROWS.length);
+    const sf = document.getElementById('cSaldoFinal');
+    sf.className = 'card-val ' + (saldoFinalLibro>0?'pos':saldoFinalLibro<0?'neg':'zero');
+
+    // Nombre del banco
+    const sel = document.getElementById('selBanco');
+    const nomBanco = sel.options[sel.selectedIndex].text;
+    document.getElementById('subTxt').textContent =
+      `${nomBanco} · ${desde} a ${hasta} · Generado ${new Date(data.generado).toLocaleString('es-CL')}`;
+
+    // Renderizar tabla
+    renderTabla();
+    document.getElementById('summary').style.display='flex';
+    document.getElementById('concilBox').style.display='flex';
+    document.getElementById('btnExcel').style.display='';
+    calcDiff();
+
+  } catch(e){
+    document.getElementById('msgEmpty').textContent = '⚠ Error: '+e.message;
+  } finally {
+    btn.disabled=false;
+    btn.textContent='Cargar';
+  }
+}
+
+function renderTabla(){
+  const tbody = document.getElementById('tbody');
+  if(!ROWS.length){
+    document.getElementById('tbl').style.display='none';
+    document.getElementById('msgEmpty').textContent='Sin movimientos en el período seleccionado.';
+    return;
+  }
+  tbody.innerHTML = ROWS.map(r=>{
+    const tipo = r.tipo==='I'?'tipo-I':r.tipo==='E'?'tipo-E':'tipo-T';
+    const saldoCls = r.saldo<0?'saldo-neg':'';
+    const desc = (r.descripcion||'').trim() || '—';
+    return `<tr>
+      <td>${r.fecha||'—'}</td>
+      <td>${r.comprobante||'—'}</td>
+      <td class="${tipo}">${r.tipo||'—'}</td>
+      <td>${r.tipo_doc||''} ${r.nro_doc||''}</td>
+      <td>${desc}</td>
+      <td class="num">${r.debe?fmt(r.debe):'—'}</td>
+      <td class="num">${r.haber?fmt(r.haber):'—'}</td>
+      <td class="num ${saldoCls}">${fmt(r.saldo)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('tbl').style.display='table';
+  document.getElementById('msgEmpty').textContent='';
+}
+
+function calcDiff(){
+  if(saldoFinalLibro===null) return;
+  const inp = document.getElementById('inpExtracto').value;
+  const badge = document.getElementById('diffBadge');
+  if(inp===''){badge.style.display='none';return;}
+  const extracto = parseFloat(inp);
+  const diff = saldoFinalLibro - extracto;
+  badge.style.display='';
+  if(Math.abs(diff)<1){
+    badge.className='diff-badge diff-ok';
+    badge.textContent='✓ Conciliado';
+  } else {
+    badge.className='diff-badge diff-bad';
+    badge.textContent='Diferencia: '+fmt(diff);
+  }
+}
+
+function exportar(){
+  if(!ROWS.length) return;
+  const sel = document.getElementById('selBanco');
+  const nomBanco = sel.options[sel.selectedIndex].text;
+  const data = ROWS.map(r=>({
+    Fecha:r.fecha, Comprobante:r.comprobante, Tipo:r.tipo,
+    'Tipo Doc':r.tipo_doc, 'N° Doc':r.nro_doc, Descripción:r.descripcion,
+    Debe:r.debe, Haber:r.haber, Saldo:r.saldo
+  }));
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Mayor');
+  XLSX.writeFile(wb, `Mayor_${nomBanco.replace(/\s/g,'_')}.xlsx`);
+}
+</script>
+</body>
+</html>

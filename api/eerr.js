@@ -90,10 +90,9 @@ async function handleMayorBancos(req, res, url, key) {
       CONVERT(char(10), m.MovFe, 23) AS fecha,
       m.CpbNum AS comprobante,
       c.CpbTip AS tipo,
-      m.NumInt AS nro_interno,
       m.TtdCod AS tipo_doc,
       m.NumDoc AS nro_doc,
-      RTRIM(ISNULL(m.MovGlo, '')) AS descripcion,
+      RTRIM(ISNULL(c.CpbGlo, '')) AS descripcion,
       SUM(m.MovDebe) AS debe,
       SUM(m.MovHaber) AS haber
     FROM GRANTT_DASH.src.cwmovim m
@@ -106,8 +105,8 @@ async function handleMayorBancos(req, res, url, key) {
       AND m.MovFe >= '${desde}'
       AND m.MovFe <= '${hasta}'
       AND m.CpbAno BETWEEN '${anioDesde}' AND '${anioHasta}'
-    GROUP BY m.PctCod, m.MovFe, m.CpbNum, c.CpbTip, m.NumInt, m.TtdCod, m.NumDoc, m.MovGlo
-    ORDER BY m.PctCod, m.MovFe, m.CpbNum, m.NumInt`;
+    GROUP BY m.PctCod, m.MovFe, m.CpbNum, c.CpbTip, m.TtdCod, m.NumDoc, c.CpbGlo
+    ORDER BY m.PctCod, m.MovFe, m.CpbNum`;
 
   const sqlSaldoAnt = `
     SELECT

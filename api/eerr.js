@@ -120,6 +120,7 @@ async function handleMayorBancos(req, res, url, key) {
     WHERE m.PctCod LIKE '10-01-02-%'
       AND c.CpbEst = 'V'
       AND c.CpbNormaTrib = 'S'
+      AND m.CpbAno <= '${anioDesde}'
       AND m.MovFe < '${desde}'
     GROUP BY m.PctCod`;
 
@@ -137,7 +138,8 @@ async function handleMayorBancos(req, res, url, key) {
       }),
     ]);
     if (!rMov.ok || !rAnt.ok) {
-      res.status(502).json({ error: `API ${rMov.status || rAnt.status}` });
+      const errText = await (rMov.ok ? rAnt : rMov).text().catch(() => '');
+      res.status(502).json({ error: `API ${rMov.ok ? rAnt.status : rMov.status}`, detalle: errText });
       return;
     }
     const dataMov = await rMov.json();

@@ -7,72 +7,95 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Segoe UI',sans-serif;font-size:13px;background:var(--bg,#f5f7fa);color:var(--fg,#1a1a2e)}
-:root{--bg:#f5f7fa;--fg:#1a1a2e;--card:#fff;--border:#e0e4ef;--accent:#1a73e8;--accent-dim:rgba(26,115,232,.1);--muted:#6b7280;--green:#0d7c46;--green-dim:rgba(13,124,70,.12);--red:#c0392b;--red-dim:rgba(192,57,43,.1)}
-@media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#e5e7eb;--card:#1f2937;--border:#374151;--accent:#60a5fa;--accent-dim:rgba(96,165,250,.12);--muted:#9ca3af;--green:#34d399;--green-dim:rgba(52,211,153,.12);--red:#f87171;--red-dim:rgba(248,113,113,.1)}}
+:root{--bg:#f5f7fa;--fg:#1a1a2e;--card:#fff;--border:#e0e4ef;--accent:#1a73e8;--accent-dim:rgba(26,115,232,.1);--muted:#6b7280;--green:#0d7c46;--green-dim:rgba(13,124,70,.12);--red:#c0392b;--red-dim:rgba(192,57,43,.1);--yellow-dim:rgba(234,179,8,.12);--yellow:#a16207}
+@media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#e5e7eb;--card:#1f2937;--border:#374151;--accent:#60a5fa;--accent-dim:rgba(96,165,250,.12);--muted:#9ca3af;--green:#34d399;--green-dim:rgba(52,211,153,.12);--red:#f87171;--red-dim:rgba(248,113,113,.1);--yellow-dim:rgba(234,179,8,.1);--yellow:#fbbf24}}
 
-.top{padding:16px 20px 10px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:var(--card);border-bottom:1px solid var(--border)}
-h1{font-size:18px;font-weight:700;width:100%}
-.sub{font-size:11px;color:var(--muted);width:100%;margin-top:2px}
-.flabel{font-size:11px;color:var(--muted);display:block;margin-bottom:3px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
-select,input{height:34px;border:1px solid var(--border);border-radius:6px;padding:0 10px;font-size:13px;background:var(--card);color:var(--fg)}
-input[type=date]{padding:0 8px}
-.btn{height:34px;padding:0 18px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-weight:600}
+.top{padding:14px 20px 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:var(--card);border-bottom:1px solid var(--border)}
+h1{font-size:17px;font-weight:700;width:100%}
+.sub{font-size:11px;color:var(--muted);width:100%;margin-top:1px}
+.flabel{font-size:11px;color:var(--muted);display:block;margin-bottom:3px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+select,input[type=date]{height:32px;border:1px solid var(--border);border-radius:6px;padding:0 10px;font-size:13px;background:var(--card);color:var(--fg)}
+.btn{height:32px;padding:0 16px;border-radius:6px;border:none;cursor:pointer;font-size:13px;font-weight:600}
 .btn-primary{background:var(--accent);color:#fff}
 .btn-primary:disabled{opacity:.5;cursor:default}
 .btn-outline{background:transparent;border:1px solid var(--border);color:var(--fg)}
-.spacer{flex:1}
+.btn-upload{background:var(--green-dim);color:var(--green);border:1px solid var(--green)}
 
-.summary{display:flex;flex-wrap:wrap;gap:12px;padding:14px 20px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 18px;min-width:160px}
-.card-label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
-.card-val{font-size:20px;font-weight:800}
+/* Summary cards */
+.summary{display:flex;flex-wrap:wrap;gap:10px;padding:12px 20px;background:var(--bg)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 16px;min-width:150px;flex:1}
+.card-label{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.card-val{font-size:19px;font-weight:800;line-height:1.1}
 .card-val.pos{color:var(--green)}
 .card-val.neg{color:var(--red)}
 .card-val.zero{color:var(--muted)}
+.card-diff-ok{border-color:var(--green);background:var(--green-dim)}
+.card-diff-ok .card-label,.card-diff-ok .card-val{color:var(--green)}
+.card-diff-bad{border-color:var(--red);background:var(--red-dim)}
+.card-diff-bad .card-label,.card-diff-bad .card-val{color:var(--red)}
 
-.concil-box{padding:0 20px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.concil-box label{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
-.concil-box input[type=number]{width:180px}
-.diff-badge{padding:4px 12px;border-radius:20px;font-weight:700;font-size:13px}
-.diff-ok{background:var(--green-dim);color:var(--green)}
-.diff-bad{background:var(--red-dim);color:var(--red)}
-.diff-neutral{background:var(--accent-dim);color:var(--accent)}
+/* Tabs */
+.tabs-bar{display:flex;gap:0;padding:0 20px;background:var(--card);border-bottom:1px solid var(--border)}
+.tab-btn{padding:9px 18px;border:none;background:transparent;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
 
+/* Upload area */
+.upload-area{margin:14px 20px;padding:20px;border:2px dashed var(--border);border-radius:10px;text-align:center;cursor:pointer;transition:border-color .2s}
+.upload-area:hover,.upload-area.drag{border-color:var(--accent)}
+.upload-area input{display:none}
+.upload-area p{color:var(--muted);margin-top:6px;font-size:12px}
+.upload-ok{border-color:var(--green);background:var(--green-dim)}
+.upload-ok .upload-icon{color:var(--green)}
+
+/* Table */
 .tbl-wrap{padding:0 20px 20px;overflow-x:auto}
 table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;border:1px solid var(--border)}
-th{background:var(--accent-dim);color:var(--accent);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.4px;padding:8px 10px;text-align:left;white-space:nowrap}
-td{padding:7px 10px;border-top:1px solid var(--border);white-space:nowrap;font-size:12px}
-tr:hover td{background:var(--accent-dim)}
+th{background:var(--accent-dim);color:var(--accent);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.4px;padding:7px 10px;text-align:left;white-space:nowrap}
+td{padding:6px 10px;border-top:1px solid var(--border);white-space:nowrap;font-size:12px}
+tr.concil td{background:var(--green-dim);color:var(--green)}
+tr.pendiente td{background:var(--yellow-dim)}
+tr:hover td{opacity:.85}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.tipo-I{color:var(--green)}
-.tipo-E{color:var(--red)}
-.tipo-T{color:var(--accent)}
-.saldo-neg{color:var(--red)}
+.cargo{color:var(--red)}
+.abono{color:var(--green)}
+.chk{text-align:center;width:28px}
+input[type=checkbox]{cursor:pointer;width:14px;height:14px}
 
-.empty{text-align:center;padding:40px;color:var(--muted)}
-.spinner{display:inline-block;width:18px;height:18px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+.empty{text-align:center;padding:36px;color:var(--muted)}
+.spinner{display:inline-block;width:16px;height:16px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:5px}
 @keyframes spin{to{transform:rotate(360deg)}}
+.badge{padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700}
+.badge-ok{background:var(--green-dim);color:var(--green)}
+.badge-pend{background:var(--yellow-dim);color:var(--yellow)}
+
+/* optgroup separator */
+optgroup{font-weight:700}
 </style>
 </head>
 <body>
 
+<!-- ══ BARRA SUPERIOR ══ -->
 <div class="top">
   <h1>Conciliación Bancaria</h1>
-  <p class="sub" id="subTxt">Libro Mayor desde Softland · selecciona banco y rango de fechas</p>
+  <p class="sub" id="subTxt">Libro Mayor desde Softland vs. Cartola bancaria</p>
 
   <div>
-    <span class="flabel">Banco</span>
+    <span class="flabel">Cuenta</span>
     <select id="selBanco">
       <option value="">— Seleccionar —</option>
-      <option value="10-01-02-01">Banco Chile CLP</option>
-      <option value="10-01-02-02">Banco Chile USD</option>
-      <option value="10-01-02-04">Banco Itaú CLP</option>
-      <option value="10-01-02-05">Banco Security CLP</option>
-      <option value="10-01-02-06">Banco Security USD</option>
-      <option value="10-01-02-07">Banco Scotiabank CLP</option>
-      <option value="10-01-02-08">Banco del Estado CLP</option>
-      <option value="10-01-02-10">Banco Scotiabank USD</option>
-      <option value="10-01-02-11">Banco Itaú USD</option>
+      <optgroup label="── Principales ──">
+        <option value="10-01-02-01">Banco Chile CLP</option>
+        <option value="10-01-02-04">Banco Itaú CLP</option>
+        <option value="10-01-02-05">Banco Security CLP</option>
+        <option value="10-01-02-07">Scotiabank CLP</option>
+        <option value="10-01-02-08">Banco del Estado CLP</option>
+      </optgroup>
+      <optgroup label="── Moneda Extranjera ──">
+        <option value="10-01-02-02">Banco Chile USD</option>
+        <option value="10-01-02-06">Banco Security USD</option>
+        <option value="10-01-02-10">Scotiabank USD</option>
+        <option value="10-01-02-11">Banco Itaú USD</option>
+      </optgroup>
     </select>
   </div>
 
@@ -85,63 +108,95 @@ tr:hover td{background:var(--accent-dim)}
     <input type="date" id="inpHasta">
   </div>
 
-  <div style="display:flex;gap:8px;align-items:flex-end">
-    <button class="btn btn-primary" id="btnCargar" onclick="cargar()">Cargar</button>
-    <button class="btn btn-outline" id="btnExcel" onclick="exportar()" style="display:none">↓ Excel</button>
-  </div>
+  <button class="btn btn-primary" id="btnCargar" onclick="cargarSoftland()">Cargar Softland</button>
+  <button class="btn btn-outline" id="btnExcel" onclick="exportar()" style="display:none">↓ Excel</button>
 </div>
 
+<!-- ══ RESUMEN ══ -->
 <div class="summary" id="summary" style="display:none">
   <div class="card">
-    <div class="card-label">Saldo Anterior</div>
+    <div class="card-label">Saldo anterior Softland</div>
     <div class="card-val" id="cSaldoAnt">—</div>
   </div>
   <div class="card">
-    <div class="card-label">Total Debe</div>
-    <div class="card-val pos" id="cDebe">—</div>
+    <div class="card-label">Saldo final Softland</div>
+    <div class="card-val" id="cSaldoLib">—</div>
   </div>
-  <div class="card">
-    <div class="card-label">Total Haber</div>
-    <div class="card-val neg" id="cHaber">—</div>
+  <div class="card" id="cardSaldoBanco" style="display:none">
+    <div class="card-label">Saldo final Cartola</div>
+    <div class="card-val" id="cSaldoBanco">—</div>
   </div>
-  <div class="card">
-    <div class="card-label">Saldo Final (libro)</div>
-    <div class="card-val" id="cSaldoFinal">—</div>
+  <div class="card" id="cardDiff" style="display:none">
+    <div class="card-label">Diferencia</div>
+    <div class="card-val" id="cDiff">—</div>
   </div>
-  <div class="card">
-    <div class="card-label">Movimientos</div>
-    <div class="card-val" id="cMovs">—</div>
+  <div class="card" style="display:none" id="cardConcil">
+    <div class="card-label">Conciliados</div>
+    <div class="card-val pos" id="cConcil">0 / 0</div>
   </div>
 </div>
 
-<div class="concil-box" id="concilBox" style="display:none">
-  <label>Saldo según extracto bancario</label>
-  <input type="number" id="inpExtracto" placeholder="0" oninput="calcDiff()">
-  <span id="diffBadge" class="diff-badge diff-neutral" style="display:none"></span>
+<!-- ══ TABS ══ -->
+<div class="tabs-bar" id="tabsBar" style="display:none">
+  <button class="tab-btn active" onclick="showTab('softland',this)">Softland</button>
+  <button class="tab-btn" onclick="showTab('banco',this)">Cartola Banco</button>
 </div>
 
-<div class="tbl-wrap">
-  <div id="msgEmpty" class="empty">Selecciona banco y fechas para cargar el mayor.</div>
-  <table id="tbl" style="display:none">
-    <thead>
-      <tr>
-        <th>Fecha</th>
-        <th>Comprobante</th>
-        <th>Tipo</th>
-        <th>N° Doc</th>
-        <th>Descripción</th>
-        <th class="num">Debe</th>
-        <th class="num">Haber</th>
-        <th class="num">Saldo</th>
-      </tr>
-    </thead>
-    <tbody id="tbody"></tbody>
-  </table>
+<!-- ══ TAB SOFTLAND ══ -->
+<div id="tab-softland">
+  <div id="msgSoftland" class="empty">Selecciona cuenta y fechas, luego haz clic en "Cargar Softland".</div>
+  <div class="tbl-wrap" id="wrapSoftland" style="display:none">
+    <table>
+      <thead><tr>
+        <th class="chk"><input type="checkbox" id="chkAllSoft" onclick="toggleAll('soft',this.checked)" title="Marcar todos"></th>
+        <th>Fecha</th><th>Comprobante</th><th>Tipo</th><th>N° Doc</th>
+        <th>Descripción</th><th class="num">Debe</th><th class="num">Haber</th><th class="num">Saldo</th>
+        <th>Estado</th>
+      </tr></thead>
+      <tbody id="tbodySoft"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ TAB CARTOLA ══ -->
+<div id="tab-banco" style="display:none">
+  <div class="upload-area" id="dropZone" onclick="document.getElementById('fileCartola').click()"
+       ondragover="ev.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')"
+       ondrop="onDrop(event)">
+    <input type="file" id="fileCartola" accept=".xls,.xlsx,.pdf" onchange="onFileSelect(this.files[0])">
+    <div class="upload-icon" style="font-size:28px">📄</div>
+    <strong>Subir Cartola Banco Chile</strong>
+    <p>XLS / XLSX descargado del portal, o PDF de la cartola mensual<br>Arrastra el archivo aquí o haz clic para seleccionar</p>
+  </div>
+
+  <div id="msgBanco" class="empty" style="display:none"></div>
+  <div class="tbl-wrap" id="wrapBanco" style="display:none">
+    <table>
+      <thead><tr>
+        <th class="chk"><input type="checkbox" id="chkAllBanco" onclick="toggleAll('banco',this.checked)" title="Marcar todos"></th>
+        <th>Fecha</th><th>Descripción</th><th>Canal</th><th>N° Docto</th>
+        <th class="num">Cargos</th><th class="num">Abonos</th><th class="num">Saldo</th>
+        <th>Estado</th>
+      </tr></thead>
+      <tbody id="tbodyBanco"></tbody>
+    </table>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
-// Defaults: mes anterior
+// ═══════════════════════════════════════
+//  Estado global
+// ═══════════════════════════════════════
+let SOFT = [];       // movimientos Softland
+let BANCO = [];      // movimientos cartola
+let saldoAntSoft = 0;
+let saldoFinalSoft = 0;
+let saldoFinalBanco = null;
+
+// ═══════════════════════════════════════
+//  Defaults de fecha: mes anterior
+// ═══════════════════════════════════════
 (function(){
   const hoy = new Date();
   const ini = new Date(hoy.getFullYear(), hoy.getMonth()-1, 1);
@@ -150,135 +205,343 @@ tr:hover td{background:var(--accent-dim)}
   document.getElementById('inpHasta').value = fin.toISOString().slice(0,10);
 })();
 
-const fmt  = n => n==null?'—':'$'+Math.round(n).toLocaleString('es-CL');
-const fmtN = n => n==null?'—':Math.round(n).toLocaleString('es-CL');
+// ═══════════════════════════════════════
+//  Formateo
+// ═══════════════════════════════════════
+const fmt = n => n==null?'—':'$'+Math.round(n).toLocaleString('es-CL');
+const parseNum = s => {
+  if(s==null||s==='') return 0;
+  const str = String(s).replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.');
+  return parseFloat(str)||0;
+};
 
-let ROWS = [];
-let saldoFinalLibro = null;
+// ═══════════════════════════════════════
+//  Tabs
+// ═══════════════════════════════════════
+function showTab(name, btn){
+  ['softland','banco'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display = t===name?'':'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
 
-async function cargar(){
-  const banco  = document.getElementById('selBanco').value;
-  const desde  = document.getElementById('inpDesde').value;
-  const hasta  = document.getElementById('inpHasta').value;
-  if(!banco || !desde || !hasta){ alert('Selecciona banco y rango de fechas.'); return; }
+// ═══════════════════════════════════════
+//  CARGAR SOFTLAND
+// ═══════════════════════════════════════
+async function cargarSoftland(){
+  const banco = document.getElementById('selBanco').value;
+  const desde = document.getElementById('inpDesde').value;
+  const hasta = document.getElementById('inpHasta').value;
+  if(!banco||!desde||!hasta){alert('Selecciona cuenta y rango de fechas.');return;}
 
   const btn = document.getElementById('btnCargar');
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span>Cargando…';
-  document.getElementById('tbl').style.display='none';
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span>Cargando…';
+  document.getElementById('msgSoftland').innerHTML='<span class="spinner"></span>Consultando Softland…';
+  document.getElementById('wrapSoftland').style.display='none';
   document.getElementById('summary').style.display='none';
-  document.getElementById('concilBox').style.display='none';
-  document.getElementById('btnExcel').style.display='none';
-  document.getElementById('msgEmpty').innerHTML='<span class="spinner"></span>Consultando Softland…';
+  document.getElementById('tabsBar').style.display='none';
 
-  try {
+  try{
     const r = await fetch(`/api/mayor_bancos?desde=${desde}&hasta=${hasta}`);
-    if(!r.ok){ throw new Error(await r.text()); }
+    if(!r.ok) throw new Error(await r.text());
     const data = await r.json();
 
-    // Filtrar por banco seleccionado
     const movs = (data.movimientos||[]).filter(m=>m.cuenta===banco);
     const antRow = (data.saldos_anteriores||[]).find(s=>s.cuenta===banco);
-    const saldoAnt = antRow ? (antRow.debe_ant - antRow.haber_ant) : 0;
+    saldoAntSoft = antRow ? (+antRow.debe_ant - +antRow.haber_ant) : 0;
 
-    // Calcular saldo acumulado
-    let saldo = saldoAnt;
-    ROWS = movs.map(m=>{
-      const d = +(m.debe||0), h = +(m.haber||0);
-      saldo += d - h;
-      return {...m, debe:d, haber:h, saldo};
+    let saldo = saldoAntSoft;
+    SOFT = movs.map(m=>{
+      const d=+(m.debe||0), h=+(m.haber||0);
+      saldo += d-h;
+      return {...m, debe:d, haber:h, saldo, concil:false};
     });
+    saldoFinalSoft = saldo;
 
-    const totalDebe  = ROWS.reduce((s,r)=>s+r.debe,0);
-    const totalHaber = ROWS.reduce((s,r)=>s+r.haber,0);
-    saldoFinalLibro  = saldoAnt + totalDebe - totalHaber;
-
-    // Resumen
-    document.getElementById('cSaldoAnt').textContent   = fmt(saldoAnt);
-    document.getElementById('cDebe').textContent       = fmt(totalDebe);
-    document.getElementById('cHaber').textContent      = fmt(totalHaber);
-    document.getElementById('cSaldoFinal').textContent = fmt(saldoFinalLibro);
-    document.getElementById('cMovs').textContent       = fmtN(ROWS.length);
-    const sf = document.getElementById('cSaldoFinal');
-    sf.className = 'card-val ' + (saldoFinalLibro>0?'pos':saldoFinalLibro<0?'neg':'zero');
-
-    // Nombre del banco
     const sel = document.getElementById('selBanco');
     const nomBanco = sel.options[sel.selectedIndex].text;
-    document.getElementById('subTxt').textContent =
-      `${nomBanco} · ${desde} a ${hasta} · Generado ${new Date(data.generado).toLocaleString('es-CL')}`;
+    document.getElementById('subTxt').textContent = `${nomBanco} · ${desde} a ${hasta}`;
 
-    // Renderizar tabla
-    renderTabla();
+    renderSoftland();
+    actualizarResumen();
     document.getElementById('summary').style.display='flex';
-    document.getElementById('concilBox').style.display='flex';
+    document.getElementById('tabsBar').style.display='flex';
     document.getElementById('btnExcel').style.display='';
-    calcDiff();
 
-  } catch(e){
-    document.getElementById('msgEmpty').textContent = '⚠ Error: '+e.message;
-  } finally {
-    btn.disabled=false;
-    btn.textContent='Cargar';
+  }catch(e){
+    document.getElementById('msgSoftland').textContent='⚠ Error: '+e.message;
+  }finally{
+    btn.disabled=false; btn.textContent='Cargar Softland';
   }
 }
 
-function renderTabla(){
-  const tbody = document.getElementById('tbody');
-  if(!ROWS.length){
-    document.getElementById('tbl').style.display='none';
-    document.getElementById('msgEmpty').textContent='Sin movimientos en el período seleccionado.';
+function renderSoftland(){
+  const tbody = document.getElementById('tbodySoft');
+  if(!SOFT.length){
+    document.getElementById('wrapSoftland').style.display='none';
+    document.getElementById('msgSoftland').textContent='Sin movimientos en el período.';
     return;
   }
-  tbody.innerHTML = ROWS.map(r=>{
-    const tipo = r.tipo==='I'?'tipo-I':r.tipo==='E'?'tipo-E':'tipo-T';
-    const saldoCls = r.saldo<0?'saldo-neg':'';
-    const desc = (r.descripcion||'').trim() || '—';
-    return `<tr>
+  tbody.innerHTML = SOFT.map((r,i)=>{
+    const cls = r.concil?'concil':'';
+    const badge = r.concil?'<span class="badge badge-ok">✓ Conciliado</span>':'<span class="badge badge-pend">Pendiente</span>';
+    return `<tr class="${cls}" id="sr${i}">
+      <td class="chk"><input type="checkbox" ${r.concil?'checked':''} onchange="marcarSoft(${i},this.checked)"></td>
       <td>${r.fecha||'—'}</td>
       <td>${r.comprobante||'—'}</td>
-      <td class="${tipo}">${r.tipo||'—'}</td>
-      <td>${r.tipo_doc||''} ${r.nro_doc||''}</td>
-      <td>${desc}</td>
+      <td>${r.tipo||'—'}</td>
+      <td>${(r.tipo_doc||'')+' '+(r.nro_doc||'')}</td>
+      <td>${(r.descripcion||'').trim()||'—'}</td>
       <td class="num">${r.debe?fmt(r.debe):'—'}</td>
       <td class="num">${r.haber?fmt(r.haber):'—'}</td>
-      <td class="num ${saldoCls}">${fmt(r.saldo)}</td>
+      <td class="num ${r.saldo<0?'cargo':''}">${fmt(r.saldo)}</td>
+      <td>${badge}</td>
     </tr>`;
   }).join('');
-  document.getElementById('tbl').style.display='table';
-  document.getElementById('msgEmpty').textContent='';
+  document.getElementById('msgSoftland').textContent='';
+  document.getElementById('wrapSoftland').style.display='';
 }
 
-function calcDiff(){
-  if(saldoFinalLibro===null) return;
-  const inp = document.getElementById('inpExtracto').value;
-  const badge = document.getElementById('diffBadge');
-  if(inp===''){badge.style.display='none';return;}
-  const extracto = parseFloat(inp);
-  const diff = saldoFinalLibro - extracto;
-  badge.style.display='';
-  if(Math.abs(diff)<1){
-    badge.className='diff-badge diff-ok';
-    badge.textContent='✓ Conciliado';
-  } else {
-    badge.className='diff-badge diff-bad';
-    badge.textContent='Diferencia: '+fmt(diff);
+function marcarSoft(i,v){SOFT[i].concil=v;actualizarResumen();reRenderRow('soft',i);}
+function marcarBanco(i,v){BANCO[i].concil=v;actualizarResumen();reRenderRow('banco',i);}
+function reRenderRow(tipo,i){
+  const r = tipo==='soft'?SOFT[i]:BANCO[i];
+  const tr = document.getElementById((tipo==='soft'?'sr':'br')+i);
+  if(!tr)return;
+  tr.className=r.concil?'concil':'';
+  const badge = r.concil?'<span class="badge badge-ok">✓ Conciliado</span>':'<span class="badge badge-pend">Pendiente</span>';
+  tr.lastElementChild.innerHTML=badge;
+}
+function toggleAll(tipo,v){
+  if(tipo==='soft') SOFT.forEach((_,i)=>{SOFT[i].concil=v;});
+  else BANCO.forEach((_,i)=>{BANCO[i].concil=v;});
+  if(tipo==='soft') renderSoftland(); else renderBanco();
+  actualizarResumen();
+}
+
+// ═══════════════════════════════════════
+//  RESUMEN
+// ═══════════════════════════════════════
+function actualizarResumen(){
+  document.getElementById('cSaldoAnt').textContent = fmt(saldoAntSoft);
+  const sfEl = document.getElementById('cSaldoLib');
+  sfEl.textContent = fmt(saldoFinalSoft);
+  sfEl.className = 'card-val '+(saldoFinalSoft>0?'pos':saldoFinalSoft<0?'neg':'zero');
+
+  if(saldoFinalBanco!==null){
+    document.getElementById('cSaldoBanco').textContent = fmt(saldoFinalBanco);
+    document.getElementById('cardSaldoBanco').style.display='';
+    const diff = saldoFinalSoft - saldoFinalBanco;
+    const cDiff = document.getElementById('cDiff');
+    const cardDiff = document.getElementById('cardDiff');
+    cDiff.textContent = fmt(diff);
+    cardDiff.style.display='';
+    cardDiff.className = 'card '+(Math.abs(diff)<1?'card-diff-ok':'card-diff-bad');
+    cDiff.className = 'card-val';
+  }
+
+  const concilS = SOFT.filter(r=>r.concil).length;
+  const concilB = BANCO.filter(r=>r.concil).length;
+  if(SOFT.length||BANCO.length){
+    document.getElementById('cardConcil').style.display='';
+    document.getElementById('cConcil').textContent = `${concilS}/${SOFT.length} · ${concilB}/${BANCO.length}`;
   }
 }
 
+// ═══════════════════════════════════════
+//  CARTOLA: SUBIR ARCHIVO
+// ═══════════════════════════════════════
+function onDrop(ev){
+  ev.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag');
+  const f = ev.dataTransfer.files[0];
+  if(f) onFileSelect(f);
+}
+function onFileSelect(f){
+  if(!f) return;
+  const ext = f.name.split('.').pop().toLowerCase();
+  if(['xls','xlsx'].includes(ext)) parseXLS(f);
+  else if(ext==='pdf') parsePDF(f);
+  else alert('Formato no soportado. Sube un .xls, .xlsx o .pdf');
+}
+
+// ── PARSER XLS / XLSX ──────────────────
+function parseXLS(file){
+  const msgEl = document.getElementById('msgBanco');
+  msgEl.style.display=''; msgEl.innerHTML='<span class="spinner"></span>Procesando archivo…';
+  document.getElementById('wrapBanco').style.display='none';
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      const sh = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sh, {header:1, defval:''});
+
+      // Encontrar fila de encabezados
+      let hdrRow = -1;
+      for(let i=0;i<rows.length;i++){
+        const r = rows[i].map(c=>String(c).toLowerCase());
+        if(r.some(c=>c.includes('fecha')) && r.some(c=>c.includes('cargo'))){hdrRow=i;break;}
+      }
+      if(hdrRow<0) throw new Error('No se encontraron los encabezados en el archivo.');
+
+      const hdrs = rows[hdrRow].map(c=>String(c).toLowerCase().trim());
+      const ci = {
+        fecha: hdrs.findIndex(c=>c.includes('fecha')),
+        desc:  hdrs.findIndex(c=>c.includes('descripci')),
+        canal: hdrs.findIndex(c=>c.includes('canal')||c.includes('sucursal')),
+        docto: hdrs.findIndex(c=>c.includes('docto')||c.includes('doc')),
+        cargo: hdrs.findIndex(c=>c.includes('cargo')),
+        abono: hdrs.findIndex(c=>c.includes('abono')),
+        saldo: hdrs.findIndex(c=>c.includes('saldo')),
+      };
+
+      BANCO = [];
+      let lastSaldo = null;
+      for(let i=hdrRow+1;i<rows.length;i++){
+        const r = rows[i];
+        const fechaRaw = ci.fecha>=0 ? String(r[ci.fecha]||'').trim() : '';
+        if(!fechaRaw || fechaRaw.toLowerCase().includes('total')) continue;
+
+        const cargo = ci.cargo>=0 ? parseNum(r[ci.cargo]) : 0;
+        const abono = ci.abono>=0 ? parseNum(r[ci.abono]) : 0;
+        const saldoRaw = ci.saldo>=0 ? parseNum(r[ci.saldo]) : null;
+        if(saldoRaw!==null && saldoRaw!==0) lastSaldo=saldoRaw;
+
+        // Convertir fecha al formato YYYY-MM-DD
+        const fecha = normalizarFecha(fechaRaw);
+
+        BANCO.push({
+          fecha,
+          fechaRaw,
+          descripcion: ci.desc>=0 ? String(r[ci.desc]||'').trim() : '',
+          canal:       ci.canal>=0 ? String(r[ci.canal]||'').trim() : '',
+          nroDocto:    ci.docto>=0 ? String(r[ci.docto]||'').trim() : '',
+          cargos: cargo,
+          abonos: abono,
+          saldo:  saldoRaw,
+          concil: false,
+        });
+      }
+
+      if(lastSaldo!==null) saldoFinalBanco = lastSaldo;
+
+      // Auto-match por monto
+      autoMatch();
+      renderBanco();
+      actualizarResumen();
+
+      const dz = document.getElementById('dropZone');
+      dz.classList.add('upload-ok');
+      dz.querySelector('strong').textContent = `✓ ${file.name} — ${BANCO.length} movimientos`;
+      msgEl.style.display='none';
+
+    }catch(err){
+      msgEl.style.display='';
+      msgEl.textContent='⚠ Error al procesar el archivo: '+err.message;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ── PARSER PDF ─────────────────────────
+function parsePDF(file){
+  const msgEl = document.getElementById('msgBanco');
+  msgEl.style.display=''; msgEl.textContent='⚠ Parseo de PDF en desarrollo. Por favor usa el archivo XLS/XLSX descargado del portal del banco.';
+}
+
+// ── Normalizar fecha ───────────────────
+function normalizarFecha(s){
+  // DD/MM/YYYY o DD/MM/YYYY HH:MM:SS → YYYY-MM-DD
+  const m = s.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if(!m) return s;
+  const d=m[1].padStart(2,'0'), mo=m[2].padStart(2,'0');
+  const y = m[3].length===2?'20'+m[3]:m[3];
+  return `${y}-${mo}-${d}`;
+}
+
+// ═══════════════════════════════════════
+//  AUTO-MATCH POR MONTO
+// ═══════════════════════════════════════
+function autoMatch(){
+  // Para cada movimiento de banco, busca en Softland un movimiento con mismo monto
+  // (cargo banco ↔ haber Softland, abono banco ↔ debe Softland)
+  const softPend = SOFT.map((_,i)=>i).filter(i=>!SOFT[i].concil);
+  const bancoPend = BANCO.map((_,i)=>i).filter(i=>!BANCO[i].concil);
+
+  bancoPend.forEach(bi=>{
+    const b = BANCO[bi];
+    const monto = b.cargos || b.abonos;
+    if(!monto) return;
+    const esCargo = b.cargos > 0;
+    const si = softPend.find(si=>{
+      const s = SOFT[si];
+      return esCargo ? Math.abs(s.haber - monto)<1 : Math.abs(s.debe - monto)<1;
+    });
+    if(si!==undefined){
+      SOFT[si].concil=true;
+      BANCO[bi].concil=true;
+      softPend.splice(softPend.indexOf(si),1);
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+//  RENDER CARTOLA
+// ═══════════════════════════════════════
+function renderBanco(){
+  const tbody = document.getElementById('tbodyBanco');
+  if(!BANCO.length){
+    document.getElementById('wrapBanco').style.display='none';
+    document.getElementById('msgBanco').style.display='';
+    document.getElementById('msgBanco').textContent='Sin movimientos cargados.';
+    return;
+  }
+  tbody.innerHTML = BANCO.map((r,i)=>{
+    const cls = r.concil?'concil':'';
+    const badge = r.concil?'<span class="badge badge-ok">✓ Conciliado</span>':'<span class="badge badge-pend">Pendiente</span>';
+    return `<tr class="${cls}" id="br${i}">
+      <td class="chk"><input type="checkbox" ${r.concil?'checked':''} onchange="marcarBanco(${i},this.checked)"></td>
+      <td>${r.fechaRaw||r.fecha||'—'}</td>
+      <td>${r.descripcion||'—'}</td>
+      <td>${r.canal||'—'}</td>
+      <td>${r.nroDocto||'—'}</td>
+      <td class="num cargo">${r.cargos?fmt(r.cargos):'—'}</td>
+      <td class="num abono">${r.abonos?fmt(r.abonos):'—'}</td>
+      <td class="num ${r.saldo<0?'cargo':''}">${r.saldo!=null?fmt(r.saldo):'—'}</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('msgBanco').style.display='none';
+  document.getElementById('wrapBanco').style.display='';
+}
+
+// ═══════════════════════════════════════
+//  EXPORTAR
+// ═══════════════════════════════════════
 function exportar(){
-  if(!ROWS.length) return;
+  if(!SOFT.length) return;
   const sel = document.getElementById('selBanco');
   const nomBanco = sel.options[sel.selectedIndex].text;
-  const data = ROWS.map(r=>({
+  const data = SOFT.map(r=>({
     Fecha:r.fecha, Comprobante:r.comprobante, Tipo:r.tipo,
     'Tipo Doc':r.tipo_doc, 'N° Doc':r.nro_doc, Descripción:r.descripcion,
-    Debe:r.debe, Haber:r.haber, Saldo:r.saldo
+    Debe:r.debe, Haber:r.haber, Saldo:r.saldo, Estado:r.concil?'Conciliado':'Pendiente'
   }));
   const ws = XLSX.utils.json_to_sheet(data);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Mayor');
-  XLSX.writeFile(wb, `Mayor_${nomBanco.replace(/\s/g,'_')}.xlsx`);
+  const wb2 = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb2, ws, 'Softland');
+  if(BANCO.length){
+    const data2 = BANCO.map(r=>({
+      Fecha:r.fechaRaw, Descripción:r.descripcion, Canal:r.canal,
+      'N° Docto':r.nroDocto, Cargos:r.cargos, Abonos:r.abonos, Saldo:r.saldo,
+      Estado:r.concil?'Conciliado':'Pendiente'
+    }));
+    XLSX.utils.book_append_sheet(wb2, XLSX.utils.json_to_sheet(data2), 'Cartola');
+  }
+  XLSX.writeFile(wb2, `Conciliacion_${nomBanco.replace(/\s/g,'_')}.xlsx`);
 }
 </script>
 </body>

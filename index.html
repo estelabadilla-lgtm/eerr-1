@@ -2909,16 +2909,14 @@ async function exportExcel() {
     const SUBHDR = 'FF1565A7';  // fondo fila de encabezados de columna
     const GRUPO  = 'FFE8F2FA';  // fila de grupo (Logística / Ventas…)
 
-    // offset: columnas en blanco a la izquierda para alinear ASEGURADORA/PÓLIZA/etc.
-    // ROBO Y ACCIDENTES: col7=ASEGURADORA, col8=N°PÓLIZA, col9=CUOTAS, col10=VALOR TOTAL...
-    // ROBO E INCENDIO:   ENTIDAD(+6)→col7=ASEGURADORA, col8=N°PÓLIZA
-    // MERCANCÍA:         (+7)→col8=N°PÓLIZA, col9=ASEGURADORA  (orden distinto en tabla)
-    // RESP. CIVIL:       ENTIDAD(+6)→col7=ASEGURADORA, col8=N°PÓLIZA
+    // R&A: PATENTE(1) TIPO(2) MARCA(3) MODELO(4) AÑO(5) ASIGNADO(6) ASEG(7) PÓLIZA(8) CUOTAS(9) VALOR(10) PAGO(11) VIG(12) FIN(13) DOCS(14)
+    // R.Inc / R.Civil: ENTIDAD, ASEG, PÓLIZA, CUOTAS… → offset 5: ENTIDAD→6, ASEG→7, PÓLIZA→8 ✓
+    // Mercancía: tabla tiene [PÓLIZA, ASEG, VEHÍC, CUOTAS…] → reorder a [ASEG,PÓLIZA,VEHÍC,CUOTAS…] con offset 6: ASEG→7, PÓLIZA→8 ✓
     const SEG_SECCIONES = [
-      { id: 'seg-tbl-robo_accidentes',      titulo: 'ROBO Y ACCIDENTES',      offset: 0 },
-      { id: 'seg-tbl-robo_incendio',        titulo: 'ROBO E INCENDIO',        offset: 6 },
-      { id: 'seg-tbl-mercancia',            titulo: 'MERCANCÍA',              offset: 7 },
-      { id: 'seg-tbl-responsabilidad_civil',titulo: 'RESPONSABILIDAD CIVIL',  offset: 6 },
+      { id: 'seg-tbl-robo_accidentes',      titulo: 'ROBO Y ACCIDENTES',      offset: 0, colOrder: null },
+      { id: 'seg-tbl-robo_incendio',        titulo: 'ROBO E INCENDIO',        offset: 5, colOrder: null },
+      { id: 'seg-tbl-mercancia',            titulo: 'MERCANCÍA',              offset: 6, colOrder: [1,0,2,3,4,5,6,7] },
+      { id: 'seg-tbl-responsabilidad_civil',titulo: 'RESPONSABILIDAD CIVIL',  offset: 5, colOrder: null },
     ];
 
     const maxCols = 14; // columnas de ROBO Y ACCIDENTES (la sección más ancha)
@@ -2947,9 +2945,10 @@ async function exportExcel() {
       tCell.alignment = { horizontal: 'left', vertical: 'middle' };
 
       // ── Encabezados de columna con offset ──
-      const ths = Array.from(tbl.querySelectorAll('thead th'))
+      let ths = Array.from(tbl.querySelectorAll('thead th'))
                        .map(th => th.innerText.trim())
                        .filter((h, i, arr) => !(i === arr.length - 1 && !h));
+      if (sec.colOrder) ths = sec.colOrder.map(i => ths[i] || '');
       if (ths.length) {
         const hRow = ws.addRow(padRow(ths, sec.offset));
         hRow.height = 16;
@@ -2969,7 +2968,8 @@ async function exportExcel() {
         if (!tds.length) return;
         const esGrupo = /seg-group-row/.test(cls);
         const tdsData = esGrupo ? tds : tds.slice(0, -1);
-        const vals = tdsData.map(td => td.innerText.replace(/[\u{1F300}-\u{1FFFF}✓✏🗑📎🔍⚠]/gu, '').trim());
+        let vals = tdsData.map(td => td.innerText.replace(/[\u{1F300}-\u{1FFFF}✓✏🗑📎🔍⚠]/gu, '').trim());
+        if (!esGrupo && sec.colOrder) vals = sec.colOrder.map(i => vals[i] || '');
         if (!esGrupo && vals.every(v => !v)) return;
 
         const exRow = ws.addRow(padRow(vals, esGrupo ? 0 : sec.offset));

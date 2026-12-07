@@ -2994,12 +2994,15 @@ async function exportExcel() {
       });
     });
 
-    // ── Anchos de columna ──
-    ws.columns = [
-      { width: 11 }, { width: 14 }, { width: 14 }, { width: 16 }, { width: 6 },
-      { width: 14 }, { width: 13 }, { width: 13 }, { width: 18 }, { width: 12 },
-      { width: 14 }, { width: 10 }, { width: 14 }, { width: 10 },
-    ].slice(0, maxCols);
+    // ── Anchos de columna: calcular por contenido ──
+    const colWidths = Array(maxCols).fill(10);
+    ws.eachRow(row => {
+      row.eachCell({ includeEmpty: false }, (cell, ci) => {
+        const len = String(cell.value || '').length;
+        if (len + 2 > colWidths[ci - 1]) colWidths[ci - 1] = Math.min(len + 2, 40);
+      });
+    });
+    ws.columns = colWidths.map(w => ({ width: w }));
 
     const bufSeg = await wbSeg.xlsx.writeBuffer();
     const blobSeg = new Blob([bufSeg], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

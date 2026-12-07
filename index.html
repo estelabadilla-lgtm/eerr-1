@@ -3620,12 +3620,16 @@ async function segInit() {
 }
 
 async function segCargarDatos() {
-  document.getElementById('seg-status').textContent = 'Cargando…';
+  document.getElementById('seg-status').innerHTML = 'Cargando…';
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de espera agotado — el servidor Supabase no responde. Puede estar pausado.')), 15000));
   try {
-    const [vRes, pRes, dRes] = await Promise.all([
-      segClient.from('seguros_vehiculos').select('*').order('patente', { ascending: true, nullsFirst: false }),
-      segClient.from('seguros_polizas').select('*').order('dia_pago', { ascending: true }),
-      segClient.from('seguros_documentos').select('*').order('uploaded_at', { ascending: false }),
+    const [vRes, pRes, dRes] = await Promise.race([
+      Promise.all([
+        segClient.from('seguros_vehiculos').select('*').order('patente', { ascending: true, nullsFirst: false }),
+        segClient.from('seguros_polizas').select('*').order('dia_pago', { ascending: true }),
+        segClient.from('seguros_documentos').select('*').order('uploaded_at', { ascending: false }),
+      ]),
+      timeout,
     ]);
     if (vRes.error) throw vRes.error;
     if (pRes.error) throw pRes.error;
@@ -3648,7 +3652,10 @@ async function segCargarDatos() {
       `${SEG_POLIZAS.length} pólizas · ${SEG_VEHICULOS.length} vehículos — actualizado ${new Date().toLocaleTimeString('es-CL')}`;
   } catch (err) {
     console.error('[Seguros]', err);
-    document.getElementById('seg-status').textContent = '❌ Error cargando datos: ' + err.message;
+    document.getElementById('seg-status').innerHTML =
+      '❌ ' + err.message +
+      ' — <a href="https://supabase.com/dashboard/project/eeildclikddchxybqkyc" target="_blank" style="color:inherit">Verificar proyecto Supabase</a>' +
+      ' · <button onclick="segCargarDatos()" style="border:none;background:transparent;color:var(--blue);cursor:pointer;font:inherit;padding:0;text-decoration:underline">Reintentar</button>';
   }
 }
 

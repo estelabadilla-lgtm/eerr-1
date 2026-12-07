@@ -2921,12 +2921,14 @@ async function exportExcel() {
     const ws = wbSeg.addWorksheet('Seguros');
 
     let maxCols = 0;
-    // Precalcular columnas máximas para merge
+    // Precalcular columnas máximas (sin última col de acciones)
     SEG_SECCIONES.forEach(sec => {
       const tbl = document.getElementById(sec.id);
       if (!tbl) return;
-      const ths = Array.from(tbl.querySelectorAll('thead th')).map(th => th.innerText.trim()).filter(h => h);
-      if (ths.length > maxCols) maxCols = ths.length;
+      const allThs = Array.from(tbl.querySelectorAll('thead th'));
+      // descontar la última si está vacía (acciones)
+      const count = allThs.length - (allThs.length && !allThs[allThs.length-1].innerText.trim() ? 1 : 0);
+      if (count > maxCols) maxCols = count;
     });
     if (maxCols < 1) maxCols = 14;
 
@@ -2965,14 +2967,14 @@ async function exportExcel() {
         const cls = tr.className || '';
         const tds = Array.from(tr.querySelectorAll('td'));
         if (!tds.length) return;
-        // Omitir última col (botones de acción)
-        const tdsData = tds.slice(0, -1);
+        const esGrupo = /seg-group-row/.test(cls);
+        // Para filas normales, omitir última col (botones de acción)
+        const tdsData = esGrupo ? tds : tds.slice(0, -1);
         const vals = tdsData.map(td => td.innerText.replace(/[\u{1F300}-\u{1FFFF}✓✏🗑📎🔍⚠]/gu, '').trim());
-        if (vals.every(v => !v)) return;
+        if (!esGrupo && vals.every(v => !v)) return;
         const exRow = ws.addRow(vals);
         exRow.height = 14;
 
-        const esGrupo = /seg-group-row/.test(cls);
         if (esGrupo) {
           exRow.height = 15;
           ws.mergeCells(exRow.number, 1, exRow.number, maxCols);

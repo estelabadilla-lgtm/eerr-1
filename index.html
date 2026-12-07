@@ -2901,6 +2901,44 @@ async function exportExcel() {
 
   const tabActivo = document.querySelector('.tab.active');
   if (!tabActivo) return;
+
+  // Seguros tab: export all 4 categories into separate sheets
+  if (tabActivo.id === 'tab-seguros') {
+    const SEG_SECCIONES = [
+      { id: 'seg-tbl-robo_accidentes',    nombre: 'Robo y Accidentes' },
+      { id: 'seg-tbl-robo_incendio',      nombre: 'Robo e Incendio' },
+      { id: 'seg-tbl-mercancia',          nombre: 'Mercancía' },
+      { id: 'seg-tbl-responsabilidad_civil', nombre: 'Resp. Civil' },
+    ];
+    const wbSeg = new ExcelJS.Workbook();
+    wbSeg.creator = 'Grantt Dashboard';
+    for (const sec of SEG_SECCIONES) {
+      const tbl = document.getElementById(sec.id);
+      if (!tbl) continue;
+      const ws = wbSeg.addWorksheet(sec.nombre);
+      const ths = Array.from(tbl.querySelectorAll('thead th')).map(th => th.innerText.trim());
+      if (ths.length) {
+        const hRow = ws.addRow(ths);
+        hRow.eachCell(cell => {
+          cell.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF0D2137' } };
+          cell.font = { color:{ argb:'FFFFFFFF' }, bold: true, size: 10 };
+        });
+      }
+      tbl.querySelectorAll('tbody tr').forEach(tr => {
+        const vals = Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim());
+        if (vals.length) ws.addRow(vals);
+      });
+      ws.columns = ths.map((_, i) => ({ width: i === 0 ? 12 : i === 1 ? 28 : 18 }));
+    }
+    const bufSeg = await wbSeg.xlsx.writeBuffer();
+    const blobSeg = new Blob([bufSeg], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const urlSeg = URL.createObjectURL(blobSeg);
+    const aSeg = document.createElement('a');
+    aSeg.href = urlSeg; aSeg.download = 'Grantt_Seguros_2026.xlsx'; aSeg.click();
+    URL.revokeObjectURL(urlSeg);
+    return;
+  }
+
   const table = tabActivo.querySelector('table');
   if (!table) { alert('No hay tabla en este tab para exportar.'); return; }
 

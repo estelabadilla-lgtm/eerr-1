@@ -2902,34 +2902,103 @@ async function exportExcel() {
   const tabActivo = document.querySelector('.tab.active');
   if (!tabActivo) return;
 
-  // Seguros tab: export all 4 categories into separate sheets
+  // Seguros tab: una hoja con las 4 categorías, cada una con su subtítulo
   if (tabActivo.id === 'tab-seguros') {
+    const AZUL   = 'FF0D2137';
+    const BLANCO = 'FFFFFFFF';
+    const SUBHDR = 'FF1565A7';  // fondo fila de encabezados de columna
+    const GRUPO  = 'FFE8F2FA';  // fila de grupo (Logística / Ventas…)
+
     const SEG_SECCIONES = [
-      { id: 'seg-tbl-robo_accidentes',    nombre: 'Robo y Accidentes' },
-      { id: 'seg-tbl-robo_incendio',      nombre: 'Robo e Incendio' },
-      { id: 'seg-tbl-mercancia',          nombre: 'Mercancía' },
-      { id: 'seg-tbl-responsabilidad_civil', nombre: 'Resp. Civil' },
+      { id: 'seg-tbl-robo_accidentes',      titulo: 'ROBO Y ACCIDENTES' },
+      { id: 'seg-tbl-robo_incendio',        titulo: 'ROBO E INCENDIO' },
+      { id: 'seg-tbl-mercancia',            titulo: 'MERCANCÍA' },
+      { id: 'seg-tbl-responsabilidad_civil',titulo: 'RESPONSABILIDAD CIVIL' },
     ];
+
     const wbSeg = new ExcelJS.Workbook();
     wbSeg.creator = 'Grantt Dashboard';
-    for (const sec of SEG_SECCIONES) {
+    const ws = wbSeg.addWorksheet('Seguros');
+
+    let maxCols = 0;
+    // Precalcular columnas máximas para merge
+    SEG_SECCIONES.forEach(sec => {
       const tbl = document.getElementById(sec.id);
-      if (!tbl) continue;
-      const ws = wbSeg.addWorksheet(sec.nombre);
-      const ths = Array.from(tbl.querySelectorAll('thead th')).map(th => th.innerText.trim());
+      if (!tbl) return;
+      const ths = Array.from(tbl.querySelectorAll('thead th')).map(th => th.innerText.trim()).filter(h => h);
+      if (ths.length > maxCols) maxCols = ths.length;
+    });
+    if (maxCols < 1) maxCols = 14;
+
+    SEG_SECCIONES.forEach((sec, si) => {
+      const tbl = document.getElementById(sec.id);
+      if (!tbl) return;
+
+      // Fila vacía entre secciones (excepto la primera)
+      if (si > 0) ws.addRow([]);
+
+      // ── Subtítulo (nombre de categoría) ──
+      const tituloRow = ws.addRow([sec.titulo]);
+      ws.mergeCells(tituloRow.number, 1, tituloRow.number, maxCols);
+      tituloRow.height = 20;
+      const tCell = tituloRow.getCell(1);
+      tCell.font  = { bold: true, size: 12, color: { argb: AZUL } };
+      tCell.alignment = { horizontal: 'left', vertical: 'middle' };
+
+      // ── Encabezados de columna (excluir última col vacía = acciones) ──
+      const ths = Array.from(tbl.querySelectorAll('thead th'))
+                       .map(th => th.innerText.trim())
+                       .filter((h, i, arr) => !(i === arr.length - 1 && !h));
       if (ths.length) {
         const hRow = ws.addRow(ths);
+        hRow.height = 16;
         hRow.eachCell(cell => {
-          cell.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF0D2137' } };
-          cell.font = { color:{ argb:'FFFFFFFF' }, bold: true, size: 10 };
+          cell.fill = { type:'pattern', pattern:'solid', fgColor:{ argb: SUBHDR } };
+          cell.font = { color:{ argb: BLANCO }, bold: true, size: 10 };
+          cell.alignment = { horizontal:'center', vertical:'middle' };
         });
       }
+
+      // ── Filas de datos ──
+      let rowIdx = 0;
       tbl.querySelectorAll('tbody tr').forEach(tr => {
-        const vals = Array.from(tr.querySelectorAll('td')).map(td => td.innerText.trim());
-        if (vals.length) ws.addRow(vals);
+        const cls = tr.className || '';
+        const tds = Array.from(tr.querySelectorAll('td'));
+        if (!tds.length) return;
+        // Omitir última col (botones de acción)
+        const tdsData = tds.slice(0, -1);
+        const vals = tdsData.map(td => td.innerText.replace(/[\u{1F300}-\u{1FFFF}✓✏🗑📎🔍⚠]/gu, '').trim());
+        if (vals.every(v => !v)) return;
+        const exRow = ws.addRow(vals);
+        exRow.height = 14;
+
+        const esGrupo = /seg-group-row/.test(cls);
+        if (esGrupo) {
+          exRow.height = 15;
+          ws.mergeCells(exRow.number, 1, exRow.number, maxCols);
+          exRow.getCell(1).fill = { type:'pattern', pattern:'solid', fgColor:{ argb: GRUPO } };
+          exRow.getCell(1).font = { bold: true, size: 10, color:{ argb: SUBHDR } };
+          exRow.getCell(1).alignment = { horizontal:'left', vertical:'middle' };
+        } else {
+          const bg = rowIdx % 2 === 1 ? 'FFF7FAFE' : null;
+          exRow.eachCell({ includeEmpty: true }, (cell, ci) => {
+            if (bg) cell.fill = { type:'pattern', pattern:'solid', fgColor:{ argb: bg } };
+            cell.font = { size: 9.5 };
+            cell.border = { bottom:{ style:'thin', color:{ argb:'FFE2ECF4' } } };
+            if (ci === 1) cell.font = { ...cell.font, bold: true };
+          });
+          rowIdx++;
+        }
       });
-      ws.columns = ths.map((_, i) => ({ width: i === 0 ? 12 : i === 1 ? 28 : 18 }));
-    }
+    });
+
+    // ── Anchos de columna ──
+    ws.columns = [
+      { width: 11 }, { width: 14 }, { width: 14 }, { width: 16 }, { width: 6 },
+      { width: 14 }, { width: 13 }, { width: 13 }, { width: 18 }, { width: 12 },
+      { width: 14 }, { width: 10 }, { width: 14 }, { width: 10 },
+    ].slice(0, maxCols);
+
     const bufSeg = await wbSeg.xlsx.writeBuffer();
     const blobSeg = new Blob([bufSeg], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const urlSeg = URL.createObjectURL(blobSeg);

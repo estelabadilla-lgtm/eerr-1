@@ -2909,28 +2909,27 @@ async function exportExcel() {
     const SUBHDR = 'FF1565A7';  // fondo fila de encabezados de columna
     const GRUPO  = 'FFE8F2FA';  // fila de grupo (Logística / Ventas…)
 
+    // offset: columnas en blanco a la izquierda para alinear ASEGURADORA/PÓLIZA/etc.
+    // ROBO Y ACCIDENTES: col7=ASEGURADORA, col8=N°PÓLIZA, col9=CUOTAS, col10=VALOR TOTAL...
+    // ROBO E INCENDIO:   ENTIDAD(+6)→col7=ASEGURADORA, col8=N°PÓLIZA
+    // MERCANCÍA:         (+7)→col8=N°PÓLIZA, col9=ASEGURADORA  (orden distinto en tabla)
+    // RESP. CIVIL:       ENTIDAD(+6)→col7=ASEGURADORA, col8=N°PÓLIZA
     const SEG_SECCIONES = [
-      { id: 'seg-tbl-robo_accidentes',      titulo: 'ROBO Y ACCIDENTES' },
-      { id: 'seg-tbl-robo_incendio',        titulo: 'ROBO E INCENDIO' },
-      { id: 'seg-tbl-mercancia',            titulo: 'MERCANCÍA' },
-      { id: 'seg-tbl-responsabilidad_civil',titulo: 'RESPONSABILIDAD CIVIL' },
+      { id: 'seg-tbl-robo_accidentes',      titulo: 'ROBO Y ACCIDENTES',      offset: 0 },
+      { id: 'seg-tbl-robo_incendio',        titulo: 'ROBO E INCENDIO',        offset: 6 },
+      { id: 'seg-tbl-mercancia',            titulo: 'MERCANCÍA',              offset: 7 },
+      { id: 'seg-tbl-responsabilidad_civil',titulo: 'RESPONSABILIDAD CIVIL',  offset: 6 },
     ];
+
+    const maxCols = 14; // columnas de ROBO Y ACCIDENTES (la sección más ancha)
 
     const wbSeg = new ExcelJS.Workbook();
     wbSeg.creator = 'Grantt Dashboard';
     const ws = wbSeg.addWorksheet('Seguros');
 
-    let maxCols = 0;
-    // Precalcular columnas máximas (sin última col de acciones)
-    SEG_SECCIONES.forEach(sec => {
-      const tbl = document.getElementById(sec.id);
-      if (!tbl) return;
-      const allThs = Array.from(tbl.querySelectorAll('thead th'));
-      // descontar la última si está vacía (acciones)
-      const count = allThs.length - (allThs.length && !allThs[allThs.length-1].innerText.trim() ? 1 : 0);
-      if (count > maxCols) maxCols = count;
-    });
-    if (maxCols < 1) maxCols = 14;
+    function padRow(vals, offset) {
+      return [...Array(offset).fill(null), ...vals];
+    }
 
     SEG_SECCIONES.forEach((sec, si) => {
       const tbl = document.getElementById(sec.id);
@@ -2939,7 +2938,7 @@ async function exportExcel() {
       // Fila vacía entre secciones (excepto la primera)
       if (si > 0) ws.addRow([]);
 
-      // ── Subtítulo (nombre de categoría) ──
+      // ── Subtítulo: ocupa toda la fila col 1→maxCols ──
       const tituloRow = ws.addRow([sec.titulo]);
       ws.mergeCells(tituloRow.number, 1, tituloRow.number, maxCols);
       tituloRow.height = 20;
@@ -2947,14 +2946,15 @@ async function exportExcel() {
       tCell.font  = { bold: true, size: 12, color: { argb: AZUL } };
       tCell.alignment = { horizontal: 'left', vertical: 'middle' };
 
-      // ── Encabezados de columna (excluir última col vacía = acciones) ──
+      // ── Encabezados de columna con offset ──
       const ths = Array.from(tbl.querySelectorAll('thead th'))
                        .map(th => th.innerText.trim())
                        .filter((h, i, arr) => !(i === arr.length - 1 && !h));
       if (ths.length) {
-        const hRow = ws.addRow(ths);
+        const hRow = ws.addRow(padRow(ths, sec.offset));
         hRow.height = 16;
-        hRow.eachCell(cell => {
+        hRow.eachCell({ includeEmpty: false }, (cell, ci) => {
+          if (ci <= sec.offset) return;
           cell.fill = { type:'pattern', pattern:'solid', fgColor:{ argb: SUBHDR } };
           cell.font = { color:{ argb: BLANCO }, bold: true, size: 10 };
           cell.alignment = { horizontal:'center', vertical:'middle' };
@@ -2968,11 +2968,11 @@ async function exportExcel() {
         const tds = Array.from(tr.querySelectorAll('td'));
         if (!tds.length) return;
         const esGrupo = /seg-group-row/.test(cls);
-        // Para filas normales, omitir última col (botones de acción)
         const tdsData = esGrupo ? tds : tds.slice(0, -1);
         const vals = tdsData.map(td => td.innerText.replace(/[\u{1F300}-\u{1FFFF}✓✏🗑📎🔍⚠]/gu, '').trim());
         if (!esGrupo && vals.every(v => !v)) return;
-        const exRow = ws.addRow(vals);
+
+        const exRow = ws.addRow(padRow(vals, esGrupo ? 0 : sec.offset));
         exRow.height = 14;
 
         if (esGrupo) {
@@ -2984,10 +2984,11 @@ async function exportExcel() {
         } else {
           const bg = rowIdx % 2 === 1 ? 'FFF7FAFE' : null;
           exRow.eachCell({ includeEmpty: true }, (cell, ci) => {
+            if (ci <= sec.offset) return;
             if (bg) cell.fill = { type:'pattern', pattern:'solid', fgColor:{ argb: bg } };
             cell.font = { size: 9.5 };
             cell.border = { bottom:{ style:'thin', color:{ argb:'FFE2ECF4' } } };
-            if (ci === 1) cell.font = { ...cell.font, bold: true };
+            if (ci === sec.offset + 1) cell.font = { ...cell.font, bold: true };
           });
           rowIdx++;
         }
@@ -2998,11 +2999,12 @@ async function exportExcel() {
     const colWidths = Array(maxCols).fill(10);
     ws.eachRow(row => {
       row.eachCell({ includeEmpty: false }, (cell, ci) => {
+        if (ci > maxCols) return;
         const len = String(cell.value || '').length;
         if (len + 2 > colWidths[ci - 1]) colWidths[ci - 1] = Math.min(len + 2, 40);
       });
     });
-    ws.columns = colWidths.map(w => ({ width: w }));
+    ws.columns = colWidths.map(w => ({ width: Math.max(w, 8) }));
 
     const bufSeg = await wbSeg.xlsx.writeBuffer();
     const blobSeg = new Blob([bufSeg], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

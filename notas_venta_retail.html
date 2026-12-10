@@ -202,6 +202,15 @@ const NV_MAX = 30; // máx productos por NV
 
 // Mapeo fijo de códigos retail → código sistema (equivalencias conocidas)
 // 'todos' aplica a los 3 retailers; los demás solo al retailer indicado
+
+// Sodimac e Imperial envían estos códigos sin el 0 inicial (9452 → 09452).
+// Tienen prioridad sobre 'todos' (p. ej. 9246/9247 quedan 09246/09247 en estos retailers).
+const ANTEPONER_CERO_SODIMAC_IMPERIAL = Object.fromEntries(
+  ['9452','9431','9631','9432','9433','5503','5502','5501','9300',
+   '9236','9245','9246','9247','5245','5248','5313','5231']
+    .flatMap(c => [[c, '0' + c], ['0' + c, '0' + c]])
+);
+
 const CODIGOS_EXCEPCIONES = {
   todos: {
     '9246':  '09257',
@@ -213,10 +222,12 @@ const CODIGOS_EXCEPCIONES = {
     '09249': '05249',
   },
   imperial: {
+    ...ANTEPONER_CERO_SODIMAC_IMPERIAL,
     'EK-AC4-40': 'EK-AC4HD-40',
     'EK-AC4-25': 'EK-AC4HD-25',
   },
   sodimac: {
+    ...ANTEPONER_CERO_SODIMAC_IMPERIAL,
     'HX-CELEC-18W': 'HX-CELED-18W',
     'HX-CELEC-36W': 'HX-CELED-36W',
     'CP005WA':      'CP005-WA',

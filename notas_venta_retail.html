@@ -204,10 +204,11 @@ const NV_MAX = 30; // máx productos por NV
 // 'todos' aplica a los 3 retailers; los demás solo al retailer indicado
 
 // Sodimac e Imperial envían estos códigos sin el 0 inicial (9452 → 09452).
-// Tienen prioridad sobre 'todos' (p. ej. 9246/9247 quedan 09246/09247 en estos retailers).
+// Tienen prioridad sobre 'todos'.
+// PENDIENTE: 9246 y 9247 siguen en 'todos' (→ 09257 / 09258) hasta que se confirme si pasan a 09246 / 09247.
 const ANTEPONER_CERO_SODIMAC_IMPERIAL = Object.fromEntries(
   ['9452','9431','9631','9432','9433','5503','5502','5501','9300',
-   '9236','9245','9246','9247','5245','5248','5313','5231']
+   '9236','9245','5245','5248','5313','5231']
     .flatMap(c => [[c, '0' + c], ['0' + c, '0' + c]])
 );
 

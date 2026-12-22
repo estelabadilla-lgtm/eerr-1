@@ -922,6 +922,7 @@
     <button data-tab="comisiones" onclick="showTab('comisiones')">Comisiones</button>
     <button data-tab="nv_retail" onclick="showTab('nv_retail')">NV Retail</button>
     <button data-tab="subdist" onclick="showTab('subdist')">NV Subdistribución</button>
+    <button data-tab="costeo" onclick="showTab('costeo')">Costeo Importaciones</button>
   </nav>
 </div>
 
@@ -1288,6 +1289,11 @@
 
 <div id="tab-subdist" class="tab">
   <iframe src="./notas_venta_subdist.html" id="iframe-subdist" style="width:100%;height:calc(100vh - 130px);border:none;border-radius:8px;display:block"></iframe>
+</div>
+
+<!-- ══════════════════ TAB: COSTEO IMPORTACIONES ══════════════════ -->
+<div id="tab-costeo" class="tab">
+  <iframe src="./costeo.html" style="width:100%;height:calc(100vh - 130px);border:none;border-radius:8px;display:block"></iframe>
 </div>
 
 <script>
@@ -1686,7 +1692,7 @@ function showTab(name) {
   document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
   event.target.classList.add('active');
-  document.querySelector('.toolbar').style.display = (['flujo_caja','conciliacion','cartera','libro_ventas','comisiones','subdist'].includes(name)) ? 'none' : '';
+  document.querySelector('.toolbar').style.display = (['flujo_caja','conciliacion','cartera','libro_ventas','comisiones','subdist','costeo'].includes(name)) ? 'none' : '';
   if (name === 'graficos') renderCharts();
   if (name === 'seguros' && !SEG_LOADED) segInit();
   if (name === 'nv_retail') {
@@ -4497,7 +4503,7 @@ async function segEliminarPoliza(id) {
 // es seguridad real contra alguien que inspeccione el código fuente.
 const ROLES = {
   gerencia:   { label: 'Gerencia',   password: 'Gerencia2026',   tabs: '*',                                                                      canEdit: true,  puedeActualizarMayor: true  },
-  asistentes: { label: 'Asistentes', password: 'Asistentes2026', tabs: ['meli','seguros','cartera','libro_ventas','comisiones','nv_retail','conciliacion'], canEdit: true,  puedeActualizarMayor: false },
+  asistentes: { label: 'Asistentes', password: 'Asistentes2026', tabs: ['meli','seguros','cartera','libro_ventas','comisiones','nv_retail','conciliacion','costeo'], canEdit: true,  puedeActualizarMayor: false },
   usuarios:   { label: 'Usuarios',   password: 'grantt2026',     tabs: ['seguros','cartera'],                                                     canEdit: false, puedeActualizarMayor: false },
 };
 

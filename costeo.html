@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Costeo Importaciones</title>
+<style>
+  :root {
+    --azul:      #1565A7;
+    --azul-dark: #0D2137;
+    --verde:     #00B870;
+    --rojo:      #E53935;
+    --amarillo:  #D4AC0D;
+    --gris:      #6B7A8D;
+    --bg:        #F0F4F8;
+    --blanco:    #FFFFFF;
+    --borde:     #DDE6EF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: #1a2a3a; font-size: 13px; }
+
+  /* ── HEADER ── */
+  .cos-header { background: var(--azul-dark); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
+  .cos-header h1 { font-size: 16px; font-weight: 600; }
+  .cos-header .cos-subtitle { font-size: 11px; color: #8BAFC8; margin-top: 2px; }
+
+  /* ── LAYOUT ── */
+  .cos-wrap { display: flex; height: calc(100vh - 54px); overflow: hidden; }
+
+  /* ── SIDEBAR: lista de importaciones ── */
+  .cos-sidebar { width: 300px; min-width: 220px; background: var(--blanco); border-right: 1px solid var(--borde); display: flex; flex-direction: column; overflow: hidden; }
+  .cos-sidebar-head { padding: 12px 16px; border-bottom: 1px solid var(--borde); display: flex; align-items: center; gap: 8px; }
+  .cos-sidebar-head input { flex: 1; border: 1px solid var(--borde); border-radius: 6px; padding: 6px 10px; font-size: 12px; outline: none; }
+  .cos-sidebar-head input:focus { border-color: var(--azul); }
+  .cos-list { flex: 1; overflow-y: auto; }
+  .cos-item { padding: 12px 16px; border-bottom: 1px solid var(--borde); cursor: pointer; transition: background .15s; }
+  .cos-item:hover { background: #EEF4FA; }
+  .cos-item.active { background: #E0EEF9; border-left: 3px solid var(--azul); padding-left: 13px; }
+  .cos-item-ip { font-weight: 700; font-size: 12px; color: var(--azul-dark); }
+  .cos-item-prov { font-size: 11.5px; color: #3a5068; margin-top: 2px; }
+  .cos-item-meta { font-size: 10.5px; color: var(--gris); margin-top: 3px; display: flex; justify-content: space-between; }
+  .cos-item-estado { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+  .estado-ok { background: #E6F9F1; color: #1a7a4a; }
+  .estado-pend { background: #FFF3CD; color: #856404; }
+
+  /* ── DETALLE ── */
+  .cos-detail { flex: 1; overflow-y: auto; padding: 20px; }
+  .cos-empty { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--gris); font-size: 14px; flex-direction: column; gap: 8px; }
+  .cos-empty-icon { font-size: 36px; opacity: .4; }
+
+  /* ── BLOQUES DEL DETALLE ── */
+  .det-encabezado { background: var(--blanco); border-radius: 10px; padding: 16px 20px; margin-bottom: 14px; border: 1px solid var(--borde); }
+  .det-title { font-size: 15px; font-weight: 700; color: var(--azul-dark); margin-bottom: 10px; }
+  .det-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 20px; }
+  .det-field label { font-size: 10px; text-transform: uppercase; color: var(--gris); letter-spacing: .4px; }
+  .det-field span { display: block; font-size: 12.5px; font-weight: 500; margin-top: 2px; }
+
+  /* ── TABLA DE EMBARQUES ── */
+  .det-tabla-wrap { background: var(--blanco); border-radius: 10px; border: 1px solid var(--borde); overflow: hidden; margin-bottom: 14px; }
+  .det-tabla-title { background: var(--azul-dark); color: #fff; padding: 10px 16px; font-size: 12px; font-weight: 600; letter-spacing: .4px; }
+  .det-tabla { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .det-tabla th { background: var(--azul); color: #fff; padding: 8px 12px; text-align: right; font-weight: 600; font-size: 11px; white-space: nowrap; }
+  .det-tabla th:first-child { text-align: left; min-width: 180px; }
+  .det-tabla th:nth-child(2) { text-align: left; min-width: 160px; }
+  .det-tabla td { padding: 6px 12px; border-bottom: 1px solid var(--borde); text-align: right; white-space: nowrap; }
+  .det-tabla td:first-child { text-align: left; color: var(--gris); font-size: 11px; }
+  .det-tabla td:nth-child(2) { text-align: left; font-size: 11px; color: #3a5068; }
+  .det-tabla tr:nth-child(even) td { background: #F7FAFE; }
+  .det-tabla tr.bloque-header td { background: #E8F2FA; font-weight: 700; color: var(--azul); font-size: 11.5px; border-top: 2px solid var(--borde); padding: 7px 12px; }
+  .det-tabla tr.subtotal td { background: #D6E8F5; font-weight: 700; color: var(--azul-dark); border-top: 1px solid #BAD3EA; }
+  .det-tabla tr.total-row td { background: var(--azul-dark); color: #fff; font-weight: 700; font-size: 12.5px; border-top: 2px solid var(--azul); }
+  .det-tabla tr.factor-row td { background: #1565A7; color: #fff; font-weight: 700; font-size: 12px; }
+  .det-tabla tr.iva-row td { color: var(--gris); font-size: 11px; font-style: italic; }
+
+  /* ── PENDIENTES ── */
+  .det-pendientes { background: #FFFBEB; border: 1px solid #F0D060; border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
+  .det-pendientes-title { font-weight: 700; font-size: 11.5px; color: #856404; margin-bottom: 6px; }
+  .det-pendientes ul { padding-left: 16px; }
+  .det-pendientes li { font-size: 12px; color: #6b5000; margin-bottom: 3px; }
+
+  /* ── RESUMEN CARDS ── */
+  .det-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .det-card { background: var(--blanco); border-radius: 10px; border: 1px solid var(--borde); padding: 14px 16px; }
+  .det-card-label { font-size: 10px; text-transform: uppercase; color: var(--gris); letter-spacing: .4px; }
+  .det-card-val { font-size: 18px; font-weight: 700; color: var(--azul-dark); margin-top: 4px; }
+  .det-card-sub { font-size: 10.5px; color: var(--gris); margin-top: 2px; }
+  .det-card.highlight { background: var(--azul-dark); border-color: var(--azul-dark); }
+  .det-card.highlight .det-card-label, .det-card.highlight .det-card-sub { color: #8BAFC8; }
+  .det-card.highlight .det-card-val { color: #fff; }
+
+  /* ── EMBARQUE HEADER info ── */
+  .emb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .emb-card { background: var(--blanco); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 14px; }
+  .emb-card-title { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--azul); border-bottom: 1px solid var(--borde); padding-bottom: 6px; margin-bottom: 6px; }
+  .emb-card-row { display: flex; justify-content: space-between; font-size: 11px; color: #3a5068; margin-bottom: 3px; }
+  .emb-card-row span:last-child { font-weight: 600; color: var(--azul-dark); }
+
+  /* utils */
+  .num { font-variant-numeric: tabular-nums; }
+  .cos-loading { text-align: center; padding: 40px; color: var(--gris); }
+</style>
+</head>
+<body>
+
+<div class="cos-header">
+  <div>
+    <h1>Costeo Importaciones</h1>
+    <div class="cos-subtitle">Representaciones Grantt Ltda.</div>
+  </div>
+</div>
+
+<div class="cos-wrap">
+  <!-- Sidebar -->
+  <div class="cos-sidebar">
+    <div class="cos-sidebar-head">
+      <input type="text" id="cos-buscar" placeholder="Buscar IP, proveedor…" oninput="cosFilter()">
+    </div>
+    <div class="cos-list" id="cos-list">
+      <div class="cos-loading">Cargando…</div>
+    </div>
+  </div>
+
+  <!-- Detalle -->
+  <div class="cos-detail" id="cos-detail">
+    <div class="cos-empty">
+      <div class="cos-empty-icon">📦</div>
+      <div>Selecciona una importación para ver el detalle</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let COS_DATA = [];
+let COS_ACTIVO = null;
+
+// ── Formato ──
+function fmtCLP(v) {
+  if (v == null || v === '' || isNaN(Number(v))) return '—';
+  const n = Number(v);
+  return n.toLocaleString('es-CL');
+}
+function fmtUSD(v) {
+  if (v == null || v === '' || isNaN(Number(v))) return '—';
+  return 'US$ ' + Number(v).toLocaleString('es-CL', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function fmtFactor(v) {
+  if (v == null || isNaN(Number(v))) return '—';
+  return Number(v).toLocaleString('es-CL', {minimumFractionDigits:4, maximumFractionDigits:6});
+}
+
+// ── Cargar datos ──
+async function cosInit() {
+  try {
+    const r = await fetch('./data/costeos.json?v=' + Date.now());
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    COS_DATA = await r.json();
+    cosRenderList(COS_DATA);
+  } catch(e) {
+    document.getElementById('cos-list').innerHTML = '<div class="cos-loading" style="color:#E53935">Error al cargar costeos.json<br><small>' + e.message + '</small></div>';
+  }
+}
+
+// ── Lista ──
+function cosFilter() {
+  const q = document.getElementById('cos-buscar').value.toLowerCase();
+  const filtrado = q ? COS_DATA.filter(c =>
+    (c.ip||'').toLowerCase().includes(q) ||
+    (c.proveedor||'').toLowerCase().includes(q) ||
+    (c.agente||'').toLowerCase().includes(q)
+  ) : COS_DATA;
+  cosRenderList(filtrado);
+}
+
+function cosRenderList(lista) {
+  const el = document.getElementById('cos-list');
+  if (!lista.length) { el.innerHTML = '<div class="cos-loading">Sin resultados</div>'; return; }
+  el.innerHTML = lista.map(c => {
+    const estado = (c.pendientes && c.pendientes.length) ? 'estado-pend' : 'estado-ok';
+    const estadoLabel = (c.pendientes && c.pendientes.length) ? 'Pendiente' : 'OK';
+    const factor = c.embarques && c.embarques[0] ? fmtFactor(c.embarques[0].factor) : '—';
+    return `<div class="cos-item${COS_ACTIVO===c.ip?' active':''}" onclick="cosSeleccionar('${c.ip}')">
+      <div class="cos-item-ip">${c.ip}</div>
+      <div class="cos-item-prov">${c.proveedor || '—'}</div>
+      <div class="cos-item-meta">
+        <span>${c.fecha_ingreso || '—'}</span>
+        <span class="cos-item-estado ${estado}">${estadoLabel}</span>
+      </div>
+      <div class="cos-item-meta" style="margin-top:4px">
+        <span>Costo total: <b>$${fmtCLP(c.costo_total)}</b></span>
+        <span>F: ${factor}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Detalle ──
+function cosSeleccionar(ip) {
+  COS_ACTIVO = ip;
+  const c = COS_DATA.find(x => x.ip === ip);
+  if (!c) return;
+  document.querySelectorAll('.cos-item').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.cos-item').forEach(el => { if (el.querySelector('.cos-item-ip').textContent === ip) el.classList.add('active'); });
+  cosRenderDetalle(c);
+}
+
+function cosRenderDetalle(c) {
+  const embs = c.embarques || [];
+  const nEmb = embs.length;
+  const thEmbs = embs.map((e,i) => `<th>Embarque ${i+1}${e.contenedor ? '<br><small style="font-weight:400;font-size:10px">'+e.contenedor+'</small>' : ''}</th>`).join('');
+  const thTotal = `<th>TOTAL</th>`;
+
+  function fila(label, fuente, key, fmt, clsRow) {
+    const vals = embs.map(e => `<td class="num">${(fmt||fmtCLP)(e[key])}</td>`).join('');
+    const total = embs.reduce((s,e) => s + (Number(e[key])||0), 0);
+    return `<tr class="${clsRow||''}"><td>${label}</td><td>${fuente||''}</td>${vals}<td class="num">${(fmt||fmtCLP)(total)||'—'}</td></tr>`;
+  }
+  function filaUSD(label, fuente, key) {
+    const vals = embs.map(e => `<td class="num">${fmtUSD(e[key])}</td>`).join('');
+    const total = embs.reduce((s,e) => s + (Number(e[key])||0), 0);
+    return `<tr><td>${label}</td><td>${fuente||''}</td>${vals}<td class="num">${fmtUSD(total)}</td></tr>`;
+  }
+  function bloqueHeader(label) {
+    return `<tr class="bloque-header"><td colspan="${2+nEmb+1}">${label}</td></tr>`;
+  }
+  function subtotal(label, key, fmt, cls) {
+    const vals = embs.map(e => `<td class="num">${(fmt||fmtCLP)(e[key])}</td>`).join('');
+    const total = embs.reduce((s,e) => s + (Number(e[key])||0), 0);
+    return `<tr class="${cls||'subtotal'}"><td colspan="2">${label}</td>${vals}<td class="num">${(fmt||fmtCLP)(total)}</td></tr>`;
+  }
+
+  // Cards resumen
+  const cardsHTML = `<div class="det-cards">
+    <div class="det-card highlight">
+      <div class="det-card-label">Costo importación</div>
+      <div class="det-card-val num">$${fmtCLP(c.costo_total)}</div>
+      <div class="det-card-sub">Total todos los embarques</div>
+    </div>
+    ${embs.map((e,i) => `<div class="det-card">
+      <div class="det-card-label">Factor emb. ${i+1}</div>
+      <div class="det-card-val num">${fmtFactor(e.factor)}</div>
+      <div class="det-card-sub">Costo / FOB CLP</div>
+    </div>`).join('')}
+    ${embs.map((e,i) => `<div class="det-card">
+      <div class="det-card-label">Costo/US$ emb. ${i+1}</div>
+      <div class="det-card-val num">$${fmtCLP(e.costo_por_usd)}</div>
+      <div class="det-card-sub">Por US$ FOB</div>
+    </div>`).join('')}
+  </div>`;
+
+  // Encabezado por embarque
+  const embCardsHTML = `<div class="emb-cards">${embs.map((e,i) => `<div class="emb-card">
+    <div class="emb-card-title">Embarque ${i+1}</div>
+    ${e.proveedor ? `<div class="emb-card-row"><span>Proveedor</span><span>${e.proveedor}</span></div>` : ''}
+    ${e.bl ? `<div class="emb-card-row"><span>BL / AWB</span><span>${e.bl}</span></div>` : ''}
+    ${e.contenedor ? `<div class="emb-card-row"><span>Contenedor</span><span>${e.contenedor}</span></div>` : ''}
+    ${e.din ? `<div class="emb-card-row"><span>N° DIN</span><span>${e.din}</span></div>` : ''}
+    ${e.factura_agente ? `<div class="emb-card-row"><span>Factura agente</span><span>${e.factura_agente}</span></div>` : ''}
+    ${e.tc ? `<div class="emb-card-row"><span>T/C aduanero</span><span>${Number(e.tc).toLocaleString('es-CL',{minimumFractionDigits:2})}</span></div>` : ''}
+    ${e.pct_fob != null ? `<div class="emb-card-row"><span>% FOB</span><span>${(Number(e.pct_fob)*100).toFixed(2)}%</span></div>` : ''}
+  </div>`).join('')}</div>`;
+
+  // Tabla principal
+  const tablaHTML = `<div class="det-tabla-wrap">
+    <div class="det-tabla-title">Detalle de Costos</div>
+    <div style="overflow-x:auto">
+    <table class="det-tabla">
+      <thead><tr>
+        <th>Concepto</th><th>Fuente / Referencia</th>${thEmbs}${thTotal}
+      </tr></thead>
+      <tbody>
+        ${bloqueHeader('A) VALOR CIF')}
+        ${filaUSD('FOB US$','DIN','fob_usd')}
+        ${filaUSD('Flete US$','DIN','flete_usd')}
+        ${filaUSD('Seguro US$','DIN','seguro_usd')}
+        ${subtotal('CIF US$','cif_usd',fmtUSD)}
+        ${fila('FOB CLP','','fob_clp')}
+        ${fila('Flete CLP','','flete_clp')}
+        ${fila('Seguro CLP','','seguro_clp')}
+        ${bloqueHeader('B) IMPUESTOS')}
+        ${fila('Ad valorem','DIN','ad_valorem')}
+        ${fila('Otros impuestos costo','','otros_impuestos')}
+        ${subtotal('Subtotal impuestos costo','subtotal_impuestos')}
+        ${fila('IVA importación (crédito, no costo)','DIN','iva_importacion','','iva-row')}
+        ${subtotal('CIF CLP','cif_clp')}
+        ${bloqueHeader('C) DESEMBOLSOS DEL AGENTE')}
+        ${(c.partidas_c||[]).map(p => fila(p.label, p.fuente, p.key)).join('')}
+        ${subtotal('Subtotal C neto','subtotal_c')}
+        ${fila('IVA C','','iva_c','','')}
+        ${bloqueHeader('D) HONORARIOS Y GASTOS DEL AGENTE')}
+        ${(c.partidas_d||[]).map(p => fila(p.label, p.fuente, p.key)).join('')}
+        ${subtotal('Subtotal D neto','subtotal_d')}
+        ${fila('IVA D','','iva_d','','')}
+        ${subtotal('Total C+D neto','total_cd')}
+        ${bloqueHeader('E) GASTOS GENERALES (prorrateados por FOB)')}
+        ${(c.partidas_e||[]).map(p => fila(p.label, p.fuente, p.key)).join('')}
+        ${subtotal('Subtotal E','subtotal_e')}
+        ${bloqueHeader('F) GASTOS DIRECTOS')}
+        ${(c.partidas_f||[]).map(p => fila(p.label, p.fuente, p.key)).join('')}
+        ${subtotal('Subtotal F','subtotal_f')}
+        ${bloqueHeader('RESULTADO')}
+        ${fila('C+D asignado','','cd_asignado')}
+        ${fila('CIF CLP','','cif_clp')}
+        ${fila('Impuestos costo','','subtotal_impuestos')}
+        ${fila('Gastos generales (E)','','subtotal_e')}
+        ${fila('Gastos directos (F)','','subtotal_f')}
+        ${subtotal('COSTO IMPORTACIÓN','costo','',  'total-row')}
+        ${subtotal('FACTOR (costo / FOB CLP)','factor', fmtFactor, 'factor-row')}
+        ${subtotal('Costo por US$ FOB','costo_por_usd','','')}
+      </tbody>
+    </table>
+    </div>
+  </div>`;
+
+  // Pendientes
+  const pendHTML = (c.pendientes && c.pendientes.length) ? `<div class="det-pendientes">
+    <div class="det-pendientes-title">⚠ Ítems pendientes</div>
+    <ul>${c.pendientes.map(p => `<li>${p}</li>`).join('')}</ul>
+  </div>` : '';
+
+  document.getElementById('cos-detail').innerHTML = `
+    <div class="det-encabezado">
+      <div class="det-title">${c.ip} — ${c.proveedor}</div>
+      <div class="det-grid">
+        <div class="det-field"><label>Transporte</label><span>${c.transporte||'—'}</span></div>
+        <div class="det-field"><label>Agente aduana</label><span>${c.agente||'—'}</span></div>
+        <div class="det-field"><label>Fecha ingreso bodega</label><span>${c.fecha_ingreso||'—'}</span></div>
+        <div class="det-field"><label>Fecha costeo</label><span>${c.fecha_costeo||'—'}</span></div>
+        <div class="det-field"><label>Preparado por</label><span>${c.preparado_por||'—'}</span></div>
+        <div class="det-field"><label>Revisado por</label><span>${c.revisado_por||'—'}</span></div>
+        <div class="det-field"><label>Método factor</label><span>${c.metodo_factor||'—'}</span></div>
+        ${c.observaciones ? `<div class="det-field" style="grid-column:1/-1"><label>Observaciones</label><span>${c.observaciones}</span></div>` : ''}
+      </div>
+    </div>
+    ${pendHTML}
+    ${cardsHTML}
+    ${embCardsHTML}
+    ${tablaHTML}
+  `;
+}
+
+cosInit();
+</script>
+</body>
+</html>

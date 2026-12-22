@@ -2465,6 +2465,7 @@ function toggleCC(cc, btn) {
 
 function renderCC(meses) {
   const el = document.getElementById('centros-content');
+  if (!el) return;
   if (!DATA) {
     el.innerHTML = '<p style="color:var(--gris);padding:30px">Carga el archivo para ver los centros de costos.</p>';
     return;

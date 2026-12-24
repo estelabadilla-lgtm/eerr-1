@@ -350,6 +350,7 @@ const num=v=>typeof v==='number'?v:Number(String(v??'').trim().replace(/\./g,'')
 async function readBook(file){const buf=await file.arrayBuffer();return XLSX.read(buf,{type:'array',cellDates:false})}
 function sheetRows(wb){return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null})}
 function parseClientes(wb){
+  ABONOS.clear();
   const A=sheetRows(wb);
   const hi=A.findIndex(r=>r&&String(r[0]??'').trim()==='Código Cuenta');
   if(hi<0)throw new Error('No encontré la fila de encabezados ("Código Cuenta"). ¿Es el reporte "Detalle de Documentos por Auxiliar"?');
@@ -365,7 +366,15 @@ function parseClientes(wb){
     const r=A[i];if(!r)continue;const cta=String(r[c.cta]??'').trim();if(!cta)continue;st.total++;
     if(!CUENTAS[cta]){st.cuenta++;continue}
     const vn=c.ven>=0?vname(r[c.ven]):'';if(vn){const k=rk(r[c.rut]);(vc[k]=vc[k]||{})[vn]=(vc[k][vn]||0)+1}
-    const sal=num(r[c.sal]);if(!(sal>=2)){st.menor2++;continue}
+    const sal=num(r[c.sal]);
+    if(sal<-1){// abono/depósito: capturar separado por RUT
+      const rut2=String(r[c.rut]??'').trim();if(EXC.has(rk(rut2)))continue;
+      const fe2=c.fe>=0?toIso(r[c.fe])||'':'';
+      const doc2=num(r[c.doc]);
+      ABONOS.set(rut2,(ABONOS.get(rut2)||[]).concat([[rut2,String(r[c.nom]??'').trim(),String(r[c.tipo]??'').trim(),isNaN(doc2)?String(r[c.doc]??''):doc2,'',Math.round(sal),'','',fe2]]));
+      continue;
+    }
+    if(!(sal>=2)){st.menor2++;continue}
     const rut=String(r[c.rut]??'').trim();if(EXC.has(rk(rut))){st.excl++;continue}
     const fv=toIso(r[c.fv]);if(!fv){st.sinFecha++;continue}
     const doc=num(r[c.doc]);
@@ -395,6 +404,7 @@ const BUCKETS=[
 ];
 const st={estado:'',venc:'',ret:'',tipo:'',vends:new Set(),q:'',bucket:'',sk:'def',sd:-1,modo:'c',gk:'def',gd:-1};
 const OPEN=new Set();
+const ABONOS=new Map(); // rut → array de filas con saldo negativo (depósitos/anticipos)
 const fmt=n=>'$'+Math.round(n).toLocaleString('es-CL');
 const short=n=>{const a=Math.abs(n);if(a>=1e6)return '$'+(n/1e6).toLocaleString('es-CL',{maximumFractionDigits:1})+' M';if(a>=1e3)return '$'+Math.round(n/1e3).toLocaleString('es-CL')+' mil';return fmt(n)};
 const fdate=s=>{const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
@@ -531,9 +541,16 @@ function renderTable(rows){
     h+='<thead><tr>'+thB('n','Cliente','',k,d)+thB('e','Estado','',k,d)+thB('ven','Vendedor','',k,d)+thB('c','Docs','num',k,d)+thB('v','Vencido','num',k,d)+thB('p','Por vencer','num',k,d)+thB('md','Días atraso','num',k,d)+thB('t','Saldo','num',k,d)+'</tr></thead><tbody>';
     if(!G.length)h+='<tr><td colspan="8" class="empty">No hay clientes con estos filtros.</td></tr>';
     G.forEach(g=>{const o=OPEN.has(g.rut);
-      h+=`<tr class="grp${o?' open':''}" data-rut="${esc(g.rut)}" tabindex="0" aria-expanded="${o}"><td class="name"><div class="gname"><span class="car" aria-hidden="true">▸</span><div>${esc(g.n)}<span class="rut">${g.rut}</span></div></div></td><td>${pillE(g.e)}</td><td class="tcell">${esc(g.ven)}</td><td class="num">${g.c}</td><td class="num">${g.v?`<span class="vcell">${fmt(g.v)}</span>`:'—'}</td><td class="num">${g.p?fmt(g.p):'—'}</td><td class="num">${daysCell(g.md)}</td><td class="num"><b>${fmt(g.t)}</b></td></tr>`;
+      const ab=ABONOS.get(g.rut)||[];
+      const sumAb=ab.reduce((s,r)=>s+r[5],0); // negativo
+      const neto=g.t+sumAb;
+      const chipAb=ab.length?`<span style="margin-left:6px;background:#E6F9F1;color:#1a7a4a;border:1px solid #a3d9be;border-radius:10px;padding:1px 8px;font-size:10.5px;font-weight:600;white-space:nowrap" title="Abonos sin imputar">-${fmt(Math.abs(sumAb)).replace('$','')} abonos · neto ${fmt(neto)}</span>`:'';
+      h+=`<tr class="grp${o?' open':''}" data-rut="${esc(g.rut)}" tabindex="0" aria-expanded="${o}"><td class="name"><div class="gname"><span class="car" aria-hidden="true">▸</span><div>${esc(g.n)}<span class="rut">${g.rut}</span></div></div>${chipAb}</td><td>${pillE(g.e)}</td><td class="tcell">${esc(g.ven)}</td><td class="num">${g.c}</td><td class="num">${g.v?`<span class="vcell">${fmt(g.v)}</span>`:'—'}</td><td class="num">${g.p?fmt(g.p):'—'}</td><td class="num">${daysCell(g.md)}</td><td class="num"><b>${fmt(g.t)}</b></td></tr>`;
       if(o)h+=`<tr class="sub"><td colspan="8"><table class="inv"><thead><tr><th>Tipo dcto.</th><th class="num">N° documento</th><th>Emisión</th><th>Vencimiento</th><th class="num">Días atraso</th><th class="num">Saldo</th></tr></thead><tbody>`+
-        g.docs.map(r=>`<tr><td>${esc(r[3])}</td><td class="num">${r[4]}</td><td>${r[10]?fdate(r[10]):''}</td><td>${fdate(r[5])}</td><td class="num">${daysCell(r[7])}</td><td class="num">${fmt(r[6])}</td></tr>`).join('')+`</tbody></table></td></tr>`;
+        g.docs.map(r=>`<tr><td>${esc(r[3])}</td><td class="num">${r[4]}</td><td>${r[10]?fdate(r[10]):''}</td><td>${fdate(r[5])}</td><td class="num">${daysCell(r[7])}</td><td class="num">${fmt(r[6])}</td></tr>`).join('')+
+        ab.map(r=>`<tr style="color:#1a7a4a;font-style:italic"><td>${esc(r[2])||'Depósito'}</td><td class="num">${r[3]}</td><td>${r[8]?fdate(r[8]):''}</td><td>—</td><td class="num">—</td><td class="num">(${fmt(Math.abs(r[5]))})</td></tr>`).join('')+
+        (ab.length?`<tr style="background:#E6F9F1;font-weight:600;color:#1a7a4a"><td colspan="5">Neto descontando abonos</td><td class="num">${fmt(neto)}</td></tr>`:'')+
+        `</tbody></table></td></tr>`;
     });
     h+=`</tbody><tfoot><tr><td colspan="3">Total · ${G.length} clientes</td><td class="num">${rows.length}</td><td class="num">${fmt(sum(rows.filter(r=>r[7]>0)))}</td><td class="num">${fmt(sum(rows.filter(r=>r[7]<=0)))}</td><td></td><td class="num">${fmt(sum(rows))}</td></tr></tfoot>`;
     tbl.innerHTML=h;
@@ -737,13 +754,19 @@ bXls.addEventListener('click',async()=>{
 // Orden de carga: 1) Supabase (compartido), 2) data.json, 3) localStorage, 4) seed embebido.
 // Arma los datos desde /api/cartera (Softland) con las mismas reglas que parseClientes.
 function fromSoftland(json){
+  ABONOS.clear();
   const rows=[],vc={},bl={};
   for(const f of json.filas||[]){
     const rut=String(f.rut??'').trim();const k=rk(rut);
     if(k){const b=String(f.bl??'').trim().toUpperCase();if(b==='S')bl[k]='S';else if(!bl[k])bl[k]='N'}
     if(!CUENTAS[f.cuenta])continue;
     const vn=vname(f.vendedor);if(vn)(vc[k]=vc[k]||{})[vn]=(vc[k][vn]||0)+1;
-    const sal=Number(f.saldo);if(!(sal>=2))continue;
+    const sal=Number(f.saldo);
+    if(sal<-1&&!EXC.has(k)){
+      ABONOS.set(rut,(ABONOS.get(rut)||[]).concat([[rut,String(f.nombre??'').trim(),String(f.tipo??'').trim(),Math.round(Number(f.doc)),'',Math.round(sal),'','',f.fe||'']]));
+      continue;
+    }
+    if(!(sal>=2))continue;
     if(EXC.has(k))continue;
     if(!f.fv)continue;
     rows.push([rut,String(f.nombre??'').trim(),String(f.tipo??'').trim(),Math.round(Number(f.doc)),f.fv,Math.round(sal),f.cuenta,vn,f.fe||'']);

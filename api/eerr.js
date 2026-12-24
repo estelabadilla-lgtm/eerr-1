@@ -21,6 +21,11 @@ module.exports = async (req, res) => {
     return handleMayorBancos(req, res, url, key);
   }
 
+  // Ruta costeo: procesa PDFs con Claude AI
+  if (req.query && req.query.tipo === 'costeo') {
+    return handleCosteo(req, res);
+  }
+
   // Año: solo un número entre 2015 y 2100 (nunca texto libre dentro del SQL)
   const hoyCL = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Santiago' }));
   let anio = parseInt((req.query && req.query.anio) || hoyCL.getFullYear(), 10);
@@ -156,5 +161,148 @@ async function handleMayorBancos(req, res, url, key) {
     });
   } catch (err) {
     res.status(502).json({ error: 'No se pudo conectar con la API' });
+  }
+}
+
+// ── COSTEO: procesa PDFs con Claude AI y devuelve estructura de costeo ──────
+async function handleCosteo(req, res) {
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  if (!anthropicKey) {
+    res.status(500).json({ error: 'Falta ANTHROPIC_API_KEY en Vercel' });
+    return;
+  }
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'Método no permitido' });
+    return;
+  }
+
+  try {
+    // Leer body (Vercel lo entrega como buffer en req.body cuando bodyParser está desactivado)
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    const { ip, transporte, agente, documentos } = body;
+    // documentos: array de { tipo: 'DIN'|'FL'|'DC'|'INVOICE', nombre, base64, mimeType }
+
+    if (!documentos || !Array.isArray(documentos) || documentos.length === 0) {
+      res.status(400).json({ error: 'Se requiere al menos un documento' });
+      return;
+    }
+
+    // Construir mensaje para Claude con los documentos
+    const content = [];
+
+    // Instrucción principal
+    content.push({
+      type: 'text',
+      text: `Eres un experto en costeo de importaciones para Representaciones Grantt Ltda. (Chile).
+Analiza los documentos adjuntos y extrae los datos para armar el costeo de importación ${ip || ''}.
+
+REGLAS:
+- DIN: extrae FOB US$, flete US$, seguro US$ (valor declarado DIN, no factura aseguradora), T/C aduanero, N° DIN, BL/contenedor, IVA importación (cód 178 o 91)
+- Factura agente (FL Pollmann): GAVA neto, honorarios neto, despacho neto, EDI neto, reajuste neto, documental neto, "Valor a pagar" total
+- Nota de débito (DC Pollmann): total neto para gastos generales (bloque E)
+- Invoice proveedor: total FOB y descuento si lo hay
+- Todos los montos en NETO (sin IVA). IVA es crédito fiscal, NO es costo.
+- Ad valorem normalmente 0 (TLC Chile-China); registrar lo que diga la DIN.
+
+Responde SOLO con un JSON válido con esta estructura exacta:
+{
+  "encabezado": {
+    "ip": "",
+    "transporte": "",
+    "agente": "",
+    "proveedor": "",
+    "fecha_ingreso": "",
+    "tc": 0
+  },
+  "embarques": [{
+    "proveedor": "",
+    "bl": "",
+    "contenedor": "",
+    "din": "",
+    "factura_agente": "",
+    "tc": 0,
+    "fob_usd": 0,
+    "flete_usd": 0,
+    "seguro_usd": 0,
+    "fob_clp": 0,
+    "flete_clp": 0,
+    "seguro_clp": 0,
+    "ad_valorem": 0,
+    "otros_impuestos": 0,
+    "iva_importacion": 0,
+    "cif_clp": 0,
+    "gava_neto": 0,
+    "honorarios_neto": 0,
+    "despacho_neto": 0,
+    "edi_neto": 0,
+    "reajuste_neto": 0,
+    "documental_neto": 0,
+    "valor_pagar_agente": 0,
+    "gastos_generales_neto": 0,
+    "costo_total": 0,
+    "factor": 0,
+    "costo_por_usd": 0
+  }],
+  "pendientes": [],
+  "observaciones": ""
+}`
+    });
+
+    // Agregar cada documento como imagen/PDF
+    for (const doc of documentos) {
+      content.push({
+        type: 'text',
+        text: `\n--- DOCUMENTO: ${doc.tipo} (${doc.nombre}) ---`
+      });
+      content.push({
+        type: 'image',
+        source: {
+          type: 'base64',
+          media_type: doc.mimeType || 'application/pdf',
+          data: doc.base64
+        }
+      });
+    }
+
+    // Llamar a Claude
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': anthropicKey,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 4096,
+        messages: [{ role: 'user', content }]
+      })
+    });
+
+    if (!r.ok) {
+      const err = await r.text();
+      res.status(502).json({ error: `Claude API error: ${r.status}`, detalle: err });
+      return;
+    }
+
+    const claude = await r.json();
+    const texto = claude.content?.[0]?.text || '';
+
+    // Extraer JSON de la respuesta
+    const match = texto.match(/\{[\s\S]*\}/);
+    if (!match) {
+      res.status(502).json({ error: 'Claude no devolvió JSON válido', raw: texto.slice(0, 500) });
+      return;
+    }
+
+    const costeo = JSON.parse(match[0]);
+    // Enriquecer con datos del form
+    if (ip) costeo.encabezado.ip = ip;
+    if (transporte) costeo.encabezado.transporte = transporte;
+    if (agente) costeo.encabezado.agente = agente;
+
+    res.status(200).json({ ok: true, costeo });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 }
